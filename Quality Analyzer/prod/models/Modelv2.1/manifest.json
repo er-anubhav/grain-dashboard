@@ -1,0 +1,34 @@
+{
+  "version": "Modelv2.1",
+  "created_at": "2026-12-10 15:02:35",
+  "git_tag": "Modelv2.1",
+  "weights": [
+    {
+      "name": "Modelv2_Shared_ConvNeXt_best.pth",
+      "size_mb": 189.55,
+      "sha256": "8385ea7ab0f30e0794a9f5924ed5d99728ac54e811759ec531e5fb71fd81fa0c"
+    },
+    {
+      "name": "shared_convnext_v2.onnx",
+      "size_mb": 189.59,
+      "sha256": "0fe0433f9468340855933a6eb7ccac525b79debcb02546c7310549ce62ba3cc8"
+    },
+    {
+      "name": "A7b_seg_rf6_ft_best.onnx",
+      "size_mb": 105.85,
+      "sha256": "501eba559ccb48eaddc3fbecc2c45780badf76aab90658c430a35b1f3b5f8e28"
+    }
+  ],
+  "new_v2_1_totals_10_samples": {
+    "total": 15382,
+    "whole": 13083,
+    "big_broken": 1205,
+    "small_broken": 4,
+    "chalky": 877,
+    "discoloured": 125,
+    "damaged": 48,
+    "dehusked": 39,
+    "husk": 0,
+    "organic_fm": 0
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "version": "Modelv1",
+  "created_at": "2026-12-09 16:30:50",
+  "git_tag": "Modelv1",
+  "git_branch": "master",
+  "weights": [
+    {
+      "name": "A7b_seg_rf6_ft_best.pt",
+      "src": "D:\\RiceCropAnalyzer\\prod\\models\\models_v2_2stage\\A7b_seg_rf6_ft_best.pt",
+      "dst": "D:\\RiceCropAnalyzer\\prod\\models\\Modelv1\\weights\\A7b_seg_rf6_ft_best.pt",
+      "size_mb": 53.23,
+      "sha256": "0e01f0fee6d8dbd1fbff77749add280311a6fcc40dc4a6068564b70eb9b86613"
+    },
+    {
+      "name": "A7b_seg_rf6_ft_best.onnx",
+      "src": "D:\\RiceCropAnalyzer\\prod\\models\\onnx_cm5\\A7b_seg_rf6_ft_best.onnx",
+      "dst": "D:\\RiceCropAnalyzer\\prod\\models\\Modelv1\\weights\\A7b_seg_rf6_ft_best.onnx",
+      "size_mb": 105.85,
+      "sha256": "501eba559ccb48eaddc3fbecc2c45780badf76aab90658c430a35b1f3b5f8e28"
+    },
+    {
+      "name": "Shared_ConvNeXt_L1_L3_L4_best_model.pth",
+      "src": "D:\\RiceCropAnalyzer\\prod\\outputs\\Shared_ConvNeXt_L1_L3_L4\\best_model.pth",
+      "dst": "D:\\RiceCropAnalyzer\\prod\\models\\Modelv1\\weights\\Shared_ConvNeXt_L1_L3_L4_best_model.pth",
+      "size_mb": 188.81,
+      "sha256": "2be41a39c64e6fb02ca3b9aef313c11d13997430e3367e2a29710a56c45a5004"
+    },
+    {
+      "name": "Shared_ConvNeXt_L1_L3_L4_train.log",
+      "src": "D:\\RiceCropAnalyzer\\prod\\outputs\\Shared_ConvNeXt_L1_L3_L4\\train.log",
+      "dst": "D:\\RiceCropAnalyzer\\prod\\models\\Modelv1\\weights\\Shared_ConvNeXt_L1_L3_L4_train.log",
+      "size_mb": 0.0,
+      "sha256": "3f12fab350d1fc18424db84f320683f918762d5870560fb24e0b97e0dbc4d132"
+    },
+    {
+      "name": "shared_convnext.onnx",
+      "src": "D:\\RiceCropAnalyzer\\prod\\models\\onnx_cm5\\shared_convnext.onnx",
+      "dst": "D:\\RiceCropAnalyzer\\prod\\models\\Modelv1\\weights\\shared_convnext.onnx",
+      "size_mb": 188.84,
+      "sha256": "377354b3cbc40401473bde78b96b01df098d2703afec5fcb58c829257c4b8b14"
+    },
+    {
+      "name": "best.onnx",
+      "src": "D:\\RiceCropAnalyzer\\prod\\weights\\best.onnx",
+      "dst": "D:\\RiceCropAnalyzer\\prod\\models\\Modelv1\\weights\\legacy\\best.onnx",
+      "size_mb": 39.17,
+      "sha256": "e1f2a361393dac8700f063eb4bacd733bb121374b4bfbc4f25f61b2847d86356"
+    },
+    {
+      "name": "grain_resnet50.onnx",
+      "src": "D:\\RiceCropAnalyzer\\prod\\weights\\grain_resnet50.onnx",
+      "dst": "D:\\RiceCropAnalyzer\\prod\\models\\Modelv1\\weights\\legacy\\grain_resnet50.onnx",
+      "size_mb": 89.64,
+      "sha256": "2f22b61994aeb71a997e5f14227093949a8ebec52abce70a75e89d49de0ce6ac"
+    }
+  ],
+  "code_files": [
+    {
+      "rel_path": "prod/scripts/run_prod_pipeline.py",
+      "sha256": "836b1df16371f119e9e306866145e8116367b19e77debfc041363d85509ea5ef"
+    },
+    {
+      "rel_path": "prod/scripts/run_top_bottom_pipeline.py",
+      "sha256": "c186f252e524a11dd209b22f95e1abc45ae103e81492be3e4ed5a0d710c17844"
+    },
+    {
+      "rel_path": "prod/scripts/onnx_top_bottom_manager.py",
+      "sha256": "524efb66d8e2690ec4d17ebb4b1a01786f6b4e901cb1e8dcd8be0c8ef312f72c"
+    },
+    {
+      "rel_path": "prod/scripts/chalky_filter.py",
+      "sha256": "3aa8cc4dc3842c154dec59a8644e3555ac78dbefa823dc824f91e6c441da6d63"
+    },
+    {
+      "rel_path": "prod/scripts/run_and_print.py",
+      "sha256": "5ae516be73124e9b23cbcdc10acbdfd129db1cb44575f9feb36905f03e08d611"
+    },
+    {
+      "rel_path": "prod/scripts/contact_sheet_gen.py",
+      "sha256": "0bd7126f782f017ac4ad8abd738147a49c30dff3bf565adbf962ae6caecec5c2"
+    },
+    {
+      "rel_path": "prod/scripts/blue_to_black_bg.py",
+      "sha256": "5410a1bd69ac4fa7900fee88fe60598c799418195659e99df34e45efa71869c1"
+    },
+    {
+      "rel_path": "prod/scripts/prepare_husk_dehusked_review.py",
+      "sha256": "f3c99007bae9ccdf44fd6ccaf449e6cc2a0684f4314501772f63751bea5099db"
+    },
+    {
+      "rel_path": "prod/scripts/curate_husk_and_dehusked_datasets.py",
+      "sha256": "c2918e414504b79471175ece18d1c5ed6954fc36803f20c1d3646c314872bf74"
+    },
+    {
+      "rel_path": "prod/ec58_printer_module.py",
+      "sha256": "af2e043e0702bee0c72faca4e63a4d5565b7f1c5f2767e5f30c44b4b1ef78d8f"
+    },
+    {
+      "rel_path": "prod/app.py",
+      "sha256": "0f34fa09617f07133c9a6f5fec17c3f23afa6aa064de4151253b1df8b0ba2b9e"
+    },
+    {
+      "rel_path": "prod/src/classification.py",
+      "sha256": "eb2dfb4ded08866246f7dff5649403a1ccd10549f995f80671d809f754fb4d73"
+    },
+    {
+      "rel_path": "prod/src/reporting_pdf.py",
+      "sha256": "1b8d056aab25ee1f0a7805b4853642fbf8a9339f9c49fe0432a13efe98db1d2d"
+    },
+    {
+      "rel_path": "prod/src/dual_view/fusion.py",
+      "sha256": "35fa8ef9117be4a7a9dcaf85ae5a00c3473558bd18318b1052b6b5b029bb3a99"
+    },
+    {
+      "rel_path": "prod/src/hardware/dual_platen.py",
+      "sha256": "c8717695579b7efef845e3410c1242c3434dc3af9bc21426c26f0cae007770e4"
+    }
+  ],
+  "baseline_metrics_observed": {
+    "shared_convnext_train_log_best_ep14_avg_f1_pct": 88.88,
+    "shared_convnext_train_log_ep14_l1_f1_pct": 83.75,
+    "golden_anchors_husk_n88_l1_husk_hits": 88,
+    "canon_paddy_300dpi_n2931_l1_argmax_husk": 2859,
+    "canon_paddy_300dpi_n2931_p_husk_ge_095": 2581,
+    "unido_brown_ID_018825_n150_black_l1_rice_ge095": 139,
+    "unido_brown_ID_018825_n150_black_l1_husk_ge095": 10,
+    "unido_brown_ID_018825_n150_black_l3_discoloured": 128,
+    "unido_brown_ID_018825_n150_black_l4_damaged": 80
+  },
+  "curated_dataset_paths": {
+    "purified_8class_husk_clean_count": 464,
+    "purified_husk_pruned_trash": "D:\\RiceCropAnalyzer\\dataset\\trash\\purified_husk_pruned",
+    "canon_paddy_300dpi_csv": "D:\\RiceCropAnalyzer\\prod\\outputs\\husk_dehusked_review\\canon_paddy_300dpi\\canon_paddy_300dpi.csv",
+    "unido_dehusked_crops_csv": "D:\\RiceCropAnalyzer\\prod\\outputs\\husk_dehusked_review\\unido_dehusked_review\\unido_dehusked_crops.csv"
+  }
+}

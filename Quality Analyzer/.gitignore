@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+/dist/
+!final/dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+s/dist/
+!final/dist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Pytest / Cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Large raw scans and datasets
+data/raw/
+dataset/
+*.zip
+*.tar.gz
+
+# Checkpoints and Model Weights
+*.pt
+*.pth
+*.onnx
+*.bin
+weights/
+runs/
+latest_training_state.pt
+best_*.pt
+
+# Outputs & Scratch
+outputs/
+*.log
+.scratch/
+
+# Kiosk runtime uploads and logs
+final/static/uploads/*.jpg
+!final/static/uploads/.gitkeep
+final/app.log
+final/static/uploads/*.pdf

@@ -1,0 +1,19 @@
+{
+  "total_grains": 1951,
+  "bottom_grains": 1906,
+  "top_fill_grains": 45,
+  "organic_fm": 2,
+  "lw_px": 63.0,
+  "counts": {
+    "Whole": 1787,
+    "Big_Broken": 132,
+    "Small_Broken": 18,
+    "Chalky": 10,
+    "Discoloured": 3,
+    "Damaged": 1,
+    "Red_Grain": 0,
+    "Dehusked": 0,
+    "Husk": 0,
+    "FM": 0
+  }
+}

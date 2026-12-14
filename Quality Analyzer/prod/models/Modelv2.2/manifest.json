@@ -1,0 +1,56 @@
+{
+  "version": "Modelv2.2",
+  "created_at": "2026-12-10 15:21:24",
+  "git_tag": "Modelv2.2",
+  "git_branch": "modelv2.2",
+  "weights": [
+    {
+      "name": "Modelv2_2_Shared_ConvNeXt_best.pth",
+      "size_mb": 189.94,
+      "sha256": "d2248233a7e2568471dc7955cb49f9ffe44c8ee57aedbc9e940f290e4b987b2b"
+    },
+    {
+      "name": "shared_convnext_v2_2.onnx",
+      "size_mb": 189.97,
+      "sha256": "45da7ce51e77ed06194e8903c595929a09cf859de9bade3a14011239758a4fba"
+    },
+    {
+      "name": "A7b_seg_rf6_ft_best.onnx",
+      "size_mb": 105.85,
+      "sha256": "501eba559ccb48eaddc3fbecc2c45780badf76aab90658c430a35b1f3b5f8e28"
+    }
+  ],
+  "metrics": {
+    "l1_macro_f1_test": 97.64,
+    "l3_macro_f1_test": 84.45,
+    "l4_damaged_f1_test": 98.56,
+    "red_head": {
+      "best_thr": 0.8,
+      "val_f1": 96.55,
+      "test_f1": 91.8,
+      "test_prec": 100.0,
+      "test_rec": 84.85,
+      "test_cm": [
+        [
+          1854,
+          0
+        ],
+        [
+          5,
+          28
+        ]
+      ]
+    }
+  },
+  "rules": {
+    "chalky_opaque_white_pct_gt": 50.0,
+    "whole_ge_pct_lwhole": 75.0,
+    "big_broken_pct_lwhole": [
+      25.0,
+      75.0
+    ],
+    "small_broken_lt_pct_lwhole": 25.0,
+    "organic_fm_backend_only_lt_pct_lwhole": 12.5,
+    "red_grain_sigmoid_ge": 0.8
+  }
+}

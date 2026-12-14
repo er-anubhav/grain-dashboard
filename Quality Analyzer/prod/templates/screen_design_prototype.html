@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CM5 Hardware Screen Design Prototypes (1024x600)</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d16;
+      font-family: 'Google Sans', 'Google Sans Display', 'Product Sans', 'Plus Jakarta Sans', -apple-system, sans-serif;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #stage {
+      width: 1024px;
+      height: 600px;
+      margin: 0 auto;
+      position: relative;
+      background: #f8fafc;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ==========================================================================
+       PICKER STYLES (Verbatim from PICKER.md)
+       ========================================================================== */
+    .proto-picker {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2147483647;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(10, 10, 10, 0.88);
+      -webkit-backdrop-filter: blur(12px) saturate(1.4);
+      backdrop-filter: blur(12px) saturate(1.4);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+        0 8px 24px rgba(0, 0, 0, 0.35),
+        0 2px 6px rgba(0, 0, 0, 0.2);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .proto-picker-highlight {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .proto-picker[data-ready] .proto-picker-highlight {
+      transition:
+        transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+        width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .proto-picker[data-ready] .proto-picker-highlight { transition: none; }
+    }
+
+    .proto-picker-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.6);
+      font: inherit;
+      cursor: pointer;
+      transition:
+        color 150ms ease-out,
+        transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+      white-space: nowrap;
+    }
+
+    .proto-picker-item:hover {
+      color: rgba(255, 255, 255, 0.95);
+    }
+
+    .proto-picker-item:active {
+      transform: scale(0.97);
+    }
+
+    .proto-picker-item:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.4);
+      outline-offset: 2px;
+    }
+
+    .proto-picker-item[data-active] {
+      color: #fff;
+    }
+
+    .proto-picker-divider {
+      width: 1px;
+      height: 16px;
+      margin: 0 4px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .proto-picker-replay {
+      padding: 0 10px;
+      font-size: 14px;
+    }
+
+    /* Common Shared UI Primitives */
+    .view-container {
+      width: 1024px;
+      height: 600px;
+      display: flex;
+      flex-direction: column;
+      background: #f1f5f9;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* SVG Icons helper */
+    .svg-icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+  </style>
+  
+  
+  
+  
+</head>
+<body>
+
+  <!-- 1024x600 Hardware Touchscreen Stage -->
+  <div id="stage"></div>
+
+  <!-- Prototype Picker Harness -->
+  <nav class="proto-picker" aria-label="Prototype variants">
+    <span class="proto-picker-highlight" aria-hidden="true"></span>
+    <button class="proto-picker-item">1. Precision Console</button>
+    <button class="proto-picker-item">2. Operator Cockpit</button>
+    <button class="proto-picker-item">3. Dual-Platen Deck</button>
+    <button class="proto-picker-item" data-active aria-current="true">4. Hybrid 1+3 (Google Sans)</button>
+    <span class="proto-picker-divider" aria-hidden="true"></span>
+    <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">&#x21bb;</button>
+  </nav>
+
+  <script>
+    /* ==========================================================================
+       VARIANT 1: "Precision Console" (Industrial Laboratory Instrument)
+       Axis: Dense Analytical Telemetry & Structured Lab Instrument Layout
+       ========================================================================== */
+    function renderVariant1() {
+      return `
+      <style>
+        .v1-root {
+          display: flex;
+          flex-direction: column;
+          width: 1024px;
+          height: 600px;
+          background: #f8fafc;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          color: #0f172a;
+        }
+        /* Top Navigation Header (Height: 46px) */
+        .v1-header {
+          height: 46px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 16px;
+          background: #ffffff;
+          border-bottom: 1px solid #cbd5e1;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+          flex-shrink: 0;
+        }
+        .v1-brand {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .v1-logo {
+          width: 24px;
+          height: 24px;
+          background: #0284c7;
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          font-weight: 900;
+          font-size: 13px;
+        }
+        .v1-title {
+          font-size: 15px;
+          font-weight: 800;
+          color: #0f172a;
+          letter-spacing: -0.02em;
+        }
+        .v1-badge {
+          font-size: 10px;
+          font-weight: 700;
+          color: #0369a1;
+          background: #e0f2fe;
+          padding: 2px 6px;
+          border-radius: 4px;
+        }
+        .v1-header-right {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .v1-capsule {
+          display: flex;
+          align-items: center;
+          background: #f1f5f9;
+          border: 1px solid #cbd5e1;
+          border-radius: 5px;
+          padding: 2px 8px;
+          gap: 6px;
+          font-size: 11px;
+          font-weight: 700;
+        }
+        .v1-capsule-lbl { color: #64748b; font-size: 9px; }
+        .v1-capsule-val { color: #0f172a; font-family: monospace; font-size: 11px; }
+
+        /* Main Workspace (Height: 554px) */
+        .v1-body {
+          display: grid;
+          grid-template-columns: 280px 440px 304px;
+          height: 554px;
+          padding: 10px 14px;
+          gap: 12px;
+          background: #f1f5f9;
+        }
+
+        /* Column 1: Optical Sensor Preview & Sample Card */
+        .v1-col1 {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .v1-card {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          padding: 10px 12px;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .v1-card-title {
+          font-size: 10.5px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: #475569;
+          margin-bottom: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .v1-scanner-feed {
+          height: 190px;
+          background: #0f172a;
+          border-radius: 6px;
+          overflow: hidden;
+          position: relative;
+          border: 1px solid #334155;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .v1-scanner-feed img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .v1-sensor-overlay {
+          position: absolute;
+          bottom: 6px;
+          left: 6px;
+          right: 6px;
+          background: rgba(15, 23, 42, 0.85);
+          backdrop-filter: blur(4px);
+          padding: 4px 8px;
+          border-radius: 4px;
+          display: flex;
+          justify-content: space-between;
+          font-size: 9.5px;
+          color: #94a3b8;
+          font-weight: 600;
+        }
+        .v1-sensor-pill {
+          color: #38bdf8;
+          font-weight: 700;
+        }
+        .v1-meta-row {
+          display: flex;
+          justify-content: space-between;
+          padding: 4px 0;
+          border-bottom: 1px solid #f1f5f9;
+          font-size: 11px;
+        }
+        .v1-meta-row:last-child { border-bottom: none; }
+        .v1-meta-label { color: #64748b; font-weight: 600; }
+        .v1-meta-value { color: #0f172a; font-weight: 700; font-family: monospace; }
+
+        /* Column 2: Refraction Table */
+        .v1-col2 {
+          display: flex;
+          flex-direction: column;
+        }
+        .v1-refract-card {
+          flex: 1;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          padding: 10px 12px;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .v1-table {
+          width: 100%;
+          border-collapse: collapse;
+          flex: 1;
+        }
+        .v1-table th {
+          font-size: 9.5px;
+          font-weight: 800;
+          text-transform: uppercase;
+          color: #64748b;
+          text-align: left;
+          padding: 5px 6px;
+          border-bottom: 2px solid #e2e8f0;
+          letter-spacing: 0.04em;
+        }
+        .v1-table td {
+          font-size: 11px;
+          font-weight: 600;
+          padding: 6px;
+          border-bottom: 1px solid #f1f5f9;
+          vertical-align: middle;
+        }
+        .v1-table tr:last-child td { border-bottom: none; }
+        .v1-bar-wrap {
+          width: 80px;
+          height: 6px;
+          background: #e2e8f0;
+          border-radius: 999px;
+          overflow: hidden;
+          margin-top: 2px;
+        }
+        .v1-bar-fill {
+          height: 100%;
+          border-radius: 999px;
+        }
+        .v1-pass-chip {
+          background: #f0fdf4;
+          color: #16a34a;
+          border: 1px solid #bbf7d0;
+          padding: 1px 6px;
+          border-radius: 4px;
+          font-size: 9.5px;
+          font-weight: 800;
+        }
+        .v1-warn-chip {
+          background: #fffbeb;
+          color: #b45309;
+          border: 1px solid #fde68a;
+          padding: 1px 6px;
+          border-radius: 4px;
+          font-size: 9.5px;
+          font-weight: 800;
+        }
+
+        /* Column 3: Decision & Touch Triggers */
+        .v1-col3 {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .v1-decision-hero {
+          background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+          border: 2px solid #86efac;
+          border-radius: 8px;
+          padding: 14px;
+          text-align: center;
+          box-shadow: 0 2px 4px rgba(22, 163, 74, 0.08);
+        }
+        .v1-hero-grade {
+          font-size: 26px;
+          font-weight: 900;
+          color: #15803d;
+          letter-spacing: -0.03em;
+        }
+        .v1-hero-sub {
+          font-size: 11px;
+          font-weight: 700;
+          color: #166534;
+          margin-top: 2px;
+        }
+        .v1-ratio-box {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          padding: 10px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+        .v1-ratio-item {
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 6px;
+          padding: 6px 8px;
+          text-align: center;
+        }
+        .v1-ratio-num {
+          font-size: 16px;
+          font-weight: 900;
+          color: #0f172a;
+          font-family: monospace;
+        }
+        .v1-ratio-lbl {
+          font-size: 9px;
+          font-weight: 700;
+          color: #64748b;
+          text-transform: uppercase;
+        }
+        .v1-btn-scan {
+          height: 48px;
+          background: #e11d48;
+          border: 1px solid #be123c;
+          border-radius: 8px;
+          color: white;
+          font-size: 14px;
+          font-weight: 900;
+          letter-spacing: 0.03em;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          cursor: pointer;
+          box-shadow: 0 2px 6px rgba(225, 29, 72, 0.3);
+          transition: transform 0.15s ease, background 0.15s ease;
+        }
+        .v1-btn-scan:active { transform: scale(0.98); }
+        .v1-btn-boxed {
+          height: 42px;
+          background: #f0f9ff;
+          border: 1px solid #bae6fd;
+          border-radius: 8px;
+          color: #0284c7;
+          font-size: 12px;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          cursor: pointer;
+        }
+      </style>
+
+      <div class="v1-root">
+        <!-- Header -->
+        <div class="v1-header">
+          <div class="v1-brand">
+            <div class="v1-logo">R</div>
+            <span class="v1-title">Quality Analyzer</span>
+            <span class="v1-badge">APSCSCL v2.0</span>
+          </div>
+          <div class="v1-header-right">
+            <div class="v1-capsule">
+              <span class="v1-capsule-lbl">BATCH</span>
+              <span class="v1-capsule-val">2026-001</span>
+              <span style="color:#cbd5e1">|</span>
+              <span class="v1-capsule-lbl">LOT</span>
+              <span class="v1-capsule-val">LOT-A</span>
+            </div>
+            <div class="v1-capsule" style="background:#f0fdf4; border-color:#bbf7d0; color:#15803d;">
+              <span>&#x2713; PASSED INSPECTION</span>
+            </div>
+            <div style="font-family:monospace; font-size:11px; font-weight:700; color:#475569;">
+              04/11 21:08
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Column Console Body -->
+        <div class="v1-body">
+          <!-- Col 1: Live Hardware Optical Status -->
+          <div class="v1-col1">
+            <div class="v1-card" style="flex:1; display:flex; flex-direction:column;">
+              <div class="v1-card-title">
+                <span>Hardware Optical Feed</span>
+                <span style="color:#10b981; font-weight:800;">600 DPI DUAL</span>
+              </div>
+              <div class="v1-scanner-feed" style="flex:1;">
+                <img src="/static/uploads/boxed_dual_test.jpg" onerror="this.src='/static/test_boxed_dual.jpg'" alt="Scanner Feed" />
+                <div class="v1-sensor-overlay">
+                  <span>Platen 1 & 2 Sync</span>
+                  <span class="v1-sensor-pill">726 GRAINS</span>
+                </div>
+              </div>
+              <div style="margin-top:10px;">
+                <div class="v1-meta-row">
+                  <span class="v1-meta-label">Sample Tray Limit</span>
+                  <span class="v1-meta-value">&le; 5.000 g</span>
+                </div>
+                <div class="v1-meta-row">
+                  <span class="v1-meta-label">Calibration Method</span>
+                  <span class="v1-meta-value">Optical 600 DPI</span>
+                </div>
+                <div class="v1-meta-row">
+                  <span class="v1-meta-label">Total Grains (Denom)</span>
+                  <span class="v1-meta-value">726 (Platen 1)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 2: High-Contrast Defect Refraction Board -->
+          <div class="v1-col2">
+            <div class="v1-refract-card">
+              <div class="v1-card-title">
+                <span>APSCSCL Refraction Analysis</span>
+                <span style="color:#0284c7; font-weight:800;">GRADE 1 LIMITS</span>
+              </div>
+              <table class="v1-table">
+                <thead>
+                  <tr>
+                    <th>Defect Parameter</th>
+                    <th>Measured</th>
+                    <th>Max Limit</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <div>Broken Grains</div>
+                      <div class="v1-bar-wrap"><div class="v1-bar-fill" style="width:49.6%; background:#16a34a;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">12.40%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">25.0%</td>
+                    <td><span class="v1-pass-chip">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Damaged Grains</div>
+                      <div class="v1-bar-wrap"><div class="v1-bar-fill" style="width:24%; background:#16a34a;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">1.20%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">5.0%</td>
+                    <td><span class="v1-pass-chip">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Discoloured Grains</div>
+                      <div class="v1-bar-wrap"><div class="v1-bar-fill" style="width:12%; background:#16a34a;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">0.60%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">5.0%</td>
+                    <td><span class="v1-pass-chip">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Chalky Grains</div>
+                      <div class="v1-bar-wrap"><div class="v1-bar-fill" style="width:64%; background:#16a34a;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">3.20%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">5.0%</td>
+                    <td><span class="v1-pass-chip">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Foreign Matter</div>
+                      <div class="v1-bar-wrap"><div class="v1-bar-fill" style="width:20%; background:#16a34a;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">0.10%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">0.5%</td>
+                    <td><span class="v1-pass-chip">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Whole Rice Kernel</div>
+                      <div class="v1-bar-wrap"><div class="v1-bar-fill" style="width:87.6%; background:#0284c7;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">87.60%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">Baseline</td>
+                    <td><span class="v1-pass-chip" style="background:#f0f9ff; color:#0284c7; border-color:#bae6fd;">GOOD</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Col 3: Hero Decision & Touch Triggers -->
+          <div class="v1-col3">
+            <div class="v1-decision-hero">
+              <div style="font-size:10px; font-weight:800; letter-spacing:0.05em; color:#166534; text-transform:uppercase;">Discharge Verdict</div>
+              <div class="v1-hero-grade">GRADE 1</div>
+              <div class="v1-hero-sub">&#x2713; Fully Meets APSCSCL Standard</div>
+            </div>
+
+            <div class="v1-ratio-box">
+              <div class="v1-ratio-item">
+                <div class="v1-ratio-num">6.45 <span style="font-size:10px;">mm</span></div>
+                <div class="v1-ratio-lbl">Avg Length</div>
+              </div>
+              <div class="v1-ratio-item">
+                <div class="v1-ratio-num">2.12 <span style="font-size:10px;">mm</span></div>
+                <div class="v1-ratio-lbl">Avg Breadth</div>
+              </div>
+              <div class="v1-ratio-item" style="grid-column: span 2; background:#f0f9ff; border-color:#bae6fd;">
+                <div class="v1-ratio-num" style="color:#0284c7;">3.05 <span style="font-size:11px; font-weight:700;">(Grade A)</span></div>
+                <div class="v1-ratio-lbl" style="color:#0369a1;">Length/Breadth Ratio</div>
+              </div>
+            </div>
+
+            <div style="margin-top:auto; display:flex; flex-direction:column; gap:8px;">
+              <button class="v1-btn-boxed" onclick="alert('Boxed Dual Platen View Triggered')">
+                <span>&#x229e; View Dual Platen Boxes</span>
+              </button>
+              <button class="v1-btn-scan" onclick="alert('Initiating Optical Scan...')">
+                <span>&#x25b6; INITIATE SCAN</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      `;
+    }
+
+    /* ==========================================================================
+       VARIANT 2: "Operator Cockpit" (High-Visibility Mill Floor Touchscreen)
+       Axis: Glanceability & Touch Ergonomics from 3 Feet Away
+       ========================================================================== */
+    function renderVariant2() {
+      return `
+      <style>
+        .v2-root {
+          display: flex;
+          flex-direction: column;
+          width: 1024px;
+          height: 600px;
+          background: #0f172a;
+          color: #f8fafc;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        /* Top Navigation Header (Height: 46px) */
+        .v2-header {
+          height: 46px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 16px;
+          background: #1e293b;
+          border-bottom: 1px solid #334155;
+          flex-shrink: 0;
+        }
+        .v2-title {
+          font-size: 16px;
+          font-weight: 800;
+          color: #ffffff;
+          letter-spacing: -0.02em;
+        }
+        .v2-meta-tag {
+          font-size: 11px;
+          font-weight: 700;
+          background: #334155;
+          padding: 3px 8px;
+          border-radius: 5px;
+          color: #94a3b8;
+          font-family: monospace;
+        }
+
+        /* 2-Zone Workspace (Height: 554px) */
+        .v2-body {
+          display: grid;
+          grid-template-columns: 570px 430px;
+          height: 554px;
+          padding: 12px 14px;
+          gap: 14px;
+        }
+
+        /* Left Side: Decision Banner, KPI Cards, and Giant Action Bar */
+        .v2-left {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        /* Massive Verdict Banner */
+        .v2-verdict-banner {
+          background: linear-gradient(90deg, #14532d 0%, #166534 100%);
+          border: 2px solid #22c55e;
+          border-radius: 10px;
+          padding: 12px 18px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
+        }
+        .v2-verdict-text {
+          font-size: 24px;
+          font-weight: 900;
+          color: #ffffff;
+          letter-spacing: -0.02em;
+        }
+        .v2-verdict-chip {
+          background: #22c55e;
+          color: #052e16;
+          font-size: 12px;
+          font-weight: 900;
+          padding: 4px 10px;
+          border-radius: 6px;
+          letter-spacing: 0.05em;
+        }
+
+        /* 4-KPI Grid for Glanceable Reading from 3 Feet */
+        .v2-kpi-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          flex: 1;
+        }
+        .v2-kpi-card {
+          background: #1e293b;
+          border: 1px solid #334155;
+          border-radius: 8px;
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .v2-kpi-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .v2-kpi-name {
+          font-size: 11px;
+          font-weight: 800;
+          color: #94a3b8;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .v2-kpi-limit {
+          font-size: 10px;
+          font-weight: 700;
+          color: #64748b;
+        }
+        .v2-kpi-num {
+          font-size: 32px;
+          font-weight: 900;
+          color: #38bdf8;
+          font-family: monospace;
+          line-height: 1;
+          margin: 6px 0 4px 0;
+        }
+        .v2-kpi-bar {
+          width: 100%;
+          height: 6px;
+          background: #0f172a;
+          border-radius: 999px;
+          overflow: hidden;
+        }
+        .v2-kpi-fill {
+          height: 100%;
+          border-radius: 999px;
+          background: #22c55e;
+        }
+
+        /* Giant Touch Action Bar */
+        .v2-actions {
+          display: flex;
+          gap: 10px;
+          height: 52px;
+        }
+        .v2-btn-scan {
+          flex: 2;
+          background: #22c55e;
+          border: none;
+          border-radius: 8px;
+          color: #052e16;
+          font-size: 16px;
+          font-weight: 900;
+          letter-spacing: 0.03em;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          cursor: pointer;
+          box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+          transition: transform 0.15s ease;
+        }
+        .v2-btn-scan:active { transform: scale(0.98); }
+        .v2-btn-tool {
+          flex: 1;
+          background: #1e293b;
+          border: 1px solid #475569;
+          border-radius: 8px;
+          color: #f8fafc;
+          font-size: 13px;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          cursor: pointer;
+        }
+
+        /* Right Side: Direct On-Screen Visual Inspection */
+        .v2-right {
+          background: #1e293b;
+          border: 1px solid #334155;
+          border-radius: 10px;
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+        }
+        .v2-vis-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 8px;
+        }
+        .v2-vis-title {
+          font-size: 11px;
+          font-weight: 800;
+          color: #94a3b8;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .v2-vis-tabs {
+          display: flex;
+          background: #0f172a;
+          border-radius: 6px;
+          padding: 2px;
+          gap: 2px;
+        }
+        .v2-vis-tab {
+          font-size: 10px;
+          font-weight: 700;
+          padding: 3px 8px;
+          border-radius: 4px;
+          color: #94a3b8;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+        }
+        .v2-vis-tab.active {
+          background: #38bdf8;
+          color: #0f172a;
+        }
+        .v2-vis-feed {
+          flex: 1;
+          background: #000000;
+          border-radius: 6px;
+          overflow: hidden;
+          position: relative;
+          border: 1px solid #334155;
+        }
+        .v2-vis-feed img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .v2-vis-legend {
+          display: flex;
+          justify-content: space-around;
+          margin-top: 8px;
+          font-size: 10px;
+          font-weight: 700;
+        }
+        .v2-leg-item { display: flex; align-items: center; gap: 4px; }
+        .v2-leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+      </style>
+
+      <div class="v2-root">
+        <!-- Header -->
+        <div class="v2-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="v2-title">APSCSCL RICE ANALYZER</span>
+            <span class="v2-meta-tag">BATCH: 2026-001</span>
+            <span class="v2-meta-tag">LOT: LOT-A</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="color:#22c55e; font-size:11px; font-weight:800;">&#x25cf; SCANNER READY</span>
+            <span style="color:#64748b; font-size:11px; font-weight:700;">14:30</span>
+          </div>
+        </div>
+
+        <!-- 2-Zone Body -->
+        <div class="v2-body">
+          <!-- Left: Verdict, Giant KPIs, Action Bar -->
+          <div class="v2-left">
+            <div class="v2-verdict-banner">
+              <div>
+                <div style="font-size:10px; font-weight:800; color:#bbf7d0; text-transform:uppercase;">Discharge Disposition</div>
+                <div class="v2-verdict-text">APSCSCL GRADE 1</div>
+              </div>
+              <div class="v2-verdict-chip">&#x2713; ACCEPTED</div>
+            </div>
+
+            <div class="v2-kpi-grid">
+              <!-- KPI 1 -->
+              <div class="v2-kpi-card">
+                <div class="v2-kpi-header">
+                  <span class="v2-kpi-name">Broken Grains</span>
+                  <span class="v2-kpi-limit">Max 25.0%</span>
+                </div>
+                <div class="v2-kpi-num">12.4%</div>
+                <div class="v2-kpi-bar"><div class="v2-kpi-fill" style="width:49.6%;"></div></div>
+              </div>
+
+              <!-- KPI 2 -->
+              <div class="v2-kpi-card">
+                <div class="v2-kpi-header">
+                  <span class="v2-kpi-name">Chalky Grains</span>
+                  <span class="v2-kpi-limit">Max 5.0%</span>
+                </div>
+                <div class="v2-kpi-num">3.2%</div>
+                <div class="v2-kpi-bar"><div class="v2-kpi-fill" style="width:64%;"></div></div>
+              </div>
+
+              <!-- KPI 3 -->
+              <div class="v2-kpi-card">
+                <div class="v2-kpi-header">
+                  <span class="v2-kpi-name">Damaged &amp; Discoloured</span>
+                  <span class="v2-kpi-limit">Max 5.0%</span>
+                </div>
+                <div class="v2-kpi-num">1.8%</div>
+                <div class="v2-kpi-bar"><div class="v2-kpi-fill" style="width:36%;"></div></div>
+              </div>
+
+              <!-- KPI 4 -->
+              <div class="v2-kpi-card">
+                <div class="v2-kpi-header">
+                  <span class="v2-kpi-name">L/B Ratio (Grade A)</span>
+                  <span class="v2-kpi-limit">Min 2.50</span>
+                </div>
+                <div class="v2-kpi-num" style="color:#22c55e;">3.05</div>
+                <div style="font-size:10px; color:#94a3b8; font-weight:700;">6.45mm / 2.12mm</div>
+              </div>
+            </div>
+
+            <!-- Big Tactile Actions -->
+            <div class="v2-actions">
+              <button class="v2-btn-scan" onclick="alert('Starting High-Speed Optical Scan...')">
+                <span>&#x25b6; START SCAN</span>
+              </button>
+              <button class="v2-btn-tool" onclick="window.print()">
+                <span>&#x1f5a8; Print</span>
+              </button>
+              <button class="v2-btn-tool" onclick="alert('Viewing History...')">
+                <span>&#x23f3; History</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Direct Live Visualizer (No Modal Required!) -->
+          <div class="v2-right">
+            <div class="v2-vis-header">
+              <span class="v2-vis-title">Live Grain Inspection</span>
+              <div class="v2-vis-tabs">
+                <button class="v2-vis-tab active">Dual</button>
+                <button class="v2-vis-tab">Bottom</button>
+                <button class="v2-vis-tab">Top</button>
+              </div>
+            </div>
+
+            <div class="v2-vis-feed">
+              <img src="/static/uploads/boxed_dual_test.jpg" onerror="this.src='/static/test_boxed_dual.jpg'" alt="Grain Overlay" />
+              <div style="position:absolute; top:6px; right:6px; background:rgba(0,0,0,0.75); color:#38bdf8; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:800; font-family:monospace;">
+                726 Grains Boxed
+              </div>
+            </div>
+
+            <div class="v2-vis-legend">
+              <div class="v2-leg-item"><span class="v2-leg-dot" style="background:#22c55e;"></span><span>Whole</span></div>
+              <div class="v2-leg-item"><span class="v2-leg-dot" style="background:#f59e0b;"></span><span>Broken</span></div>
+              <div class="v2-leg-item"><span class="v2-leg-dot" style="background:#ef4444;"></span><span>Damaged</span></div>
+              <div class="v2-leg-item"><span class="v2-leg-dot" style="background:#38bdf8;"></span><span>Chalky</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      `;
+    }
+
+    /* ==========================================================================
+       VARIANT 3: "Dual-Platen Split Deck" (Verification-First Inspector Layout)
+       Axis: Direct Simultaneous Platen 1 & 2 Visual Comparison
+       ========================================================================== */
+    function renderVariant3() {
+      return `
+      <style>
+        .v3-root {
+          display: flex;
+          flex-direction: column;
+          width: 1024px;
+          height: 600px;
+          background: #ffffff;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          color: #0f172a;
+        }
+        /* Top Platen Visual Inspection Deck (Height: 330px) */
+        .v3-platen-deck {
+          height: 330px;
+          background: #0f172a;
+          padding: 8px 12px;
+          display: flex;
+          flex-direction: column;
+          flex-shrink: 0;
+        }
+        .v3-platen-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          color: #94a3b8;
+          font-size: 11px;
+          font-weight: 800;
+          margin-bottom: 6px;
+        }
+        .v3-platens-grid {
+          flex: 1;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .v3-platen-view {
+          background: #000000;
+          border: 1px solid #334155;
+          border-radius: 6px;
+          overflow: hidden;
+          position: relative;
+        }
+        .v3-platen-view img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .v3-platen-tag {
+          position: absolute;
+          top: 6px;
+          left: 6px;
+          background: rgba(15, 23, 42, 0.85);
+          backdrop-filter: blur(4px);
+          color: #f8fafc;
+          font-size: 10px;
+          font-weight: 800;
+          padding: 2px 7px;
+          border-radius: 4px;
+          border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Bottom Telemetry & Controls Deck (Height: 270px) */
+        .v3-controls-deck {
+          height: 270px;
+          background: #f8fafc;
+          border-top: 1px solid #cbd5e1;
+          display: grid;
+          grid-template-columns: 210px 1fr 240px;
+          padding: 10px 14px;
+          gap: 12px;
+        }
+
+        /* Deck Left: Context */
+        .v3-deck-col {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .v3-ctx-card {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          padding: 10px;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .v3-ctx-title {
+          font-size: 10px;
+          font-weight: 800;
+          text-transform: uppercase;
+          color: #64748b;
+          letter-spacing: 0.05em;
+        }
+        .v3-ctx-field {
+          font-size: 12px;
+          font-weight: 800;
+          color: #0f172a;
+          font-family: monospace;
+          background: #f1f5f9;
+          padding: 4px 6px;
+          border-radius: 4px;
+        }
+
+        /* Deck Mid: Refraction Chips */
+        .v3-chips-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          flex: 1;
+        }
+        .v3-chip-item {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          padding: 8px 10px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .v3-chip-lbl {
+          font-size: 10px;
+          font-weight: 800;
+          color: #64748b;
+        }
+        .v3-chip-val {
+          font-size: 18px;
+          font-weight: 900;
+          color: #0f172a;
+          font-family: monospace;
+        }
+        .v3-chip-status {
+          font-size: 9px;
+          font-weight: 800;
+          color: #16a34a;
+        }
+
+        /* Deck Right: Hero & Big Button */
+        .v3-action-col {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .v3-verdict-card {
+          background: #f0fdf4;
+          border: 1.5px solid #86efac;
+          border-radius: 8px;
+          padding: 10px;
+          text-align: center;
+        }
+        .v3-btn-scan-big {
+          flex: 1;
+          background: #e11d48;
+          border: none;
+          border-radius: 8px;
+          color: white;
+          font-size: 16px;
+          font-weight: 900;
+          letter-spacing: 0.03em;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+        }
+      </style>
+
+      <div class="v3-root">
+        <!-- Top Dual-Platen Deck -->
+        <div class="v3-platen-deck">
+          <div class="v3-platen-header">
+            <span>&#x25cf; DUAL PLATEN OPTICAL REGISTRATION (600 DPI)</span>
+            <span style="color:#38bdf8;">726 GRAINS CLASSIFIED</span>
+          </div>
+          <div class="v3-platens-grid">
+            <div class="v3-platen-view">
+              <span class="v3-platen-tag">PLATEN 1 (BOTTOM PRIMARY)</span>
+              <img src="/static/uploads/boxed_dual_test.jpg" onerror="this.src='/static/test_boxed_dual.jpg'" alt="Platen 1" />
+            </div>
+            <div class="v3-platen-view">
+              <span class="v3-platen-tag">PLATEN 2 (TOP SURFACE)</span>
+              <img src="/static/uploads/boxed_dual_test.jpg" onerror="this.src='/static/test_boxed_dual.jpg'" alt="Platen 2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Telemetry & Controls Deck -->
+        <div class="v3-controls-deck">
+          <!-- Col 1: Sample Context -->
+          <div class="v3-deck-col">
+            <div class="v3-ctx-card">
+              <div class="v3-ctx-title">Sample Context</div>
+              <div>
+                <div style="font-size:9.5px; color:#64748b; font-weight:700;">BATCH NUMBER</div>
+                <div class="v3-ctx-field">BATCH-2026-001</div>
+              </div>
+              <div>
+                <div style="font-size:9.5px; color:#64748b; font-weight:700;">LOT NUMBER</div>
+                <div class="v3-ctx-field">LOT-A</div>
+              </div>
+              <div style="font-size:9px; color:#64748b;">Sample Tray: &le; 5.0g</div>
+            </div>
+          </div>
+
+          <!-- Col 2: 6 Defect Chips -->
+          <div class="v3-chips-grid">
+            <div class="v3-chip-item">
+              <div class="v3-chip-lbl">Broken Grains</div>
+              <div class="v3-chip-val">12.4%</div>
+              <div class="v3-chip-status">&#x2713; Pass (Max 25%)</div>
+            </div>
+            <div class="v3-chip-item">
+              <div class="v3-chip-lbl">Damaged</div>
+              <div class="v3-chip-val">1.2%</div>
+              <div class="v3-chip-status">&#x2713; Pass (Max 5%)</div>
+            </div>
+            <div class="v3-chip-item">
+              <div class="v3-chip-lbl">Discoloured</div>
+              <div class="v3-chip-val">0.6%</div>
+              <div class="v3-chip-status">&#x2713; Pass (Max 5%)</div>
+            </div>
+            <div class="v3-chip-item">
+              <div class="v3-chip-lbl">Chalky</div>
+              <div class="v3-chip-val">3.2%</div>
+              <div class="v3-chip-status">&#x2713; Pass (Max 5%)</div>
+            </div>
+            <div class="v3-chip-item">
+              <div class="v3-chip-lbl">Foreign Matter</div>
+              <div class="v3-chip-val">0.1%</div>
+              <div class="v3-chip-status">&#x2713; Pass (Max 0.5%)</div>
+            </div>
+            <div class="v3-chip-item" style="background:#f0f9ff; border-color:#bae6fd;">
+              <div class="v3-chip-lbl" style="color:#0369a1;">L/B Ratio (Grade A)</div>
+              <div class="v3-chip-val" style="color:#0284c7;">3.05</div>
+              <div class="v3-chip-status" style="color:#0284c7;">6.45mm / 2.12mm</div>
+            </div>
+          </div>
+
+          <!-- Col 3: Actions -->
+          <div class="v3-action-col">
+            <div class="v3-verdict-card">
+              <div style="font-size:9.5px; font-weight:800; color:#166534; text-transform:uppercase;">Discharge Verdict</div>
+              <div style="font-size:22px; font-weight:900; color:#15803d;">GRADE 1</div>
+              <div style="font-size:10px; font-weight:700; color:#166534;">&#x2713; Accepted for Milling</div>
+            </div>
+            <button class="v3-btn-scan-big" onclick="alert('Starting Dual Platen Optical Scan...')">
+              <span>&#x25b6; NEW SCAN</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      `;
+    }
+
+    /* ==========================================================================
+       PICKER WIRING (Verbatim from PICKER.md)
+       ========================================================================== */
+    
+    /* ==========================================================================
+       VARIANT 4: "Precision Dual-Deck Console" (Hybrid of 1 & 3 with Google Sans)
+       Axis: Side-by-Side Dual Platen Live Boxes + Complete APSCSCL Refraction Table
+       ========================================================================== */
+    function renderVariant4() {
+      return `
+      <style>
+        .v4-root {
+          display: flex;
+          flex-direction: column;
+          width: 1024px;
+          height: 600px;
+          background: #f8fafc;
+          font-family: 'Google Sans', 'Google Sans Display', 'Product Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+          color: #0f172a;
+          overflow: hidden;
+        }
+
+        /* Sleek Google Sans Instrument Header (Height: 46px) */
+        .v4-header {
+          height: 46px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 16px;
+          background: #ffffff;
+          border-bottom: 1px solid #cbd5e1;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+          flex-shrink: 0;
+          z-index: 20;
+        }
+        .v4-brand {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .v4-logo-pill {
+          width: 26px;
+          height: 26px;
+          background: #0284c7;
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #ffffff;
+          font-weight: 800;
+          font-size: 14px;
+          letter-spacing: -0.02em;
+          box-shadow: 0 1px 3px rgba(2, 132, 199, 0.3);
+        }
+        .v4-brand-title {
+          font-size: 15px;
+          font-weight: 800;
+          color: #0f172a;
+          letter-spacing: -0.025em;
+        }
+        .v4-header-sep {
+          height: 18px;
+          width: 1px;
+          background-color: #e2e8f0;
+        }
+
+        /* Unified Hardware Sample Context Capsule */
+        .v4-capsule {
+          display: flex;
+          align-items: center;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 6px;
+          padding: 2px 8px;
+          gap: 6px;
+          height: 28px;
+        }
+        .v4-capsule-seg {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .v4-capsule-lbl {
+          font-size: 8.5px;
+          font-weight: 800;
+          color: #64748b;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+        }
+        .v4-capsule-val {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 11px;
+          font-weight: 800;
+          color: #0f172a;
+        }
+        .v4-tray-chip {
+          font-size: 10px;
+          font-weight: 700;
+          color: #475569;
+          background: #f1f5f9;
+          border: 1px solid #e2e8f0;
+          padding: 2px 7px;
+          border-radius: 5px;
+          height: 26px;
+          display: flex;
+          align-items: center;
+        }
+
+        .v4-header-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .v4-btn-util {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          height: 28px;
+          padding: 0 8px;
+          border-radius: 6px;
+          border: 1px solid #cbd5e1;
+          background: #ffffff;
+          color: #334155;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 0.15s ease;
+        }
+        .v4-btn-util:hover { background: #f8fafc; }
+        .v4-btn-util:active { transform: scale(0.97); }
+
+        .v4-time-pill {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 11px;
+          color: #475569;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          padding: 0 7px;
+          border-radius: 5px;
+          font-weight: 600;
+          height: 28px;
+        }
+        .v4-time-val {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-weight: 700;
+          color: #0f172a;
+        }
+        .v4-live-pill {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 0 7px;
+          border-radius: 5px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          font-size: 9.5px;
+          font-weight: 800;
+          font-family: ui-monospace, monospace;
+          color: #059669;
+          height: 28px;
+        }
+        .v4-live-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #10b981;
+          box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+        }
+
+        /* Main Workspace (Height: 554px) */
+        .v4-body {
+          display: grid;
+          grid-template-columns: 480px 516px;
+          height: 554px;
+          padding: 10px 14px;
+          gap: 14px;
+          background: #f1f5f9;
+        }
+
+        /* ================= Left Column: Dual Platen Optical Stage ================= */
+        .v4-col-optical {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .v4-stage-card {
+          flex: 1;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          padding: 10px 12px;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .v4-card-title {
+          font-size: 11px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: #475569;
+          margin-bottom: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        /* Dual Platen Side-by-Side Stage */
+        .v4-dual-stage {
+          flex: 1;
+          min-height: 260px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          background: #0f172a;
+          border-radius: 8px;
+          padding: 8px;
+          border: 1px solid #334155;
+          position: relative;
+        }
+        .v4-platen-box {
+          background: #000000;
+          border-radius: 6px;
+          overflow: hidden;
+          position: relative;
+          border: 1px solid #1e293b;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .v4-platen-box img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .v4-platen-badge {
+          position: absolute;
+          top: 6px;
+          left: 6px;
+          background: rgba(15, 23, 42, 0.85);
+          backdrop-filter: blur(4px);
+          color: #f8fafc;
+          font-size: 9px;
+          font-weight: 800;
+          padding: 2px 6px;
+          border-radius: 4px;
+          letter-spacing: 0.03em;
+        }
+        .v4-platen-count {
+          position: absolute;
+          bottom: 6px;
+          right: 6px;
+          background: rgba(2, 132, 199, 0.9);
+          color: #ffffff;
+          font-size: 9px;
+          font-weight: 800;
+          font-family: monospace;
+          padding: 2px 6px;
+          border-radius: 4px;
+        }
+
+        /* Legend Bar */
+        .v4-legend-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8px 6px 0 6px;
+          border-top: 1px solid #f1f5f9;
+          margin-top: 8px;
+          font-size: 10.5px;
+          font-weight: 700;
+          color: #475569;
+        }
+        .v4-leg-item { display: flex; align-items: center; gap: 4px; }
+        .v4-leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        /* Geometry & Kernel Metrics Deck */
+        .v4-metrics-deck {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          gap: 8px;
+          margin-top: 8px;
+        }
+        .v4-metric-box {
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 6px;
+          padding: 6px 8px;
+          text-align: center;
+        }
+        .v4-metric-val {
+          font-size: 15px;
+          font-weight: 900;
+          color: #0f172a;
+          font-family: monospace;
+        }
+        .v4-metric-lbl {
+          font-size: 8.5px;
+          font-weight: 800;
+          color: #64748b;
+          text-transform: uppercase;
+          margin-top: 2px;
+        }
+
+        /* ================= Right Column: Decision & Refraction Table ================= */
+        .v4-col-decision {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        /* Hero Verdict Banner */
+        .v4-verdict-card {
+          background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+          border: 2px solid #86efac;
+          border-radius: 10px;
+          padding: 10px 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          box-shadow: 0 2px 6px rgba(22, 163, 74, 0.08);
+          flex-shrink: 0;
+        }
+        .v4-verdict-title {
+          font-size: 10px;
+          font-weight: 800;
+          color: #166534;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+        }
+        .v4-verdict-grade {
+          font-size: 24px;
+          font-weight: 900;
+          color: #15803d;
+          letter-spacing: -0.03em;
+          line-height: 1.1;
+        }
+        .v4-verdict-chip {
+          background: #16a34a;
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 800;
+          padding: 4px 10px;
+          border-radius: 6px;
+          letter-spacing: 0.04em;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        /* Complete APSCSCL Refraction Table */
+        .v4-refract-card {
+          flex: 1;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          padding: 10px 14px;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .v4-table {
+          width: 100%;
+          border-collapse: collapse;
+          flex: 1;
+        }
+        .v4-table th {
+          font-size: 9.5px;
+          font-weight: 800;
+          text-transform: uppercase;
+          color: #64748b;
+          text-align: left;
+          padding: 4px 6px;
+          border-bottom: 2px solid #e2e8f0;
+          letter-spacing: 0.04em;
+        }
+        .v4-table td {
+          font-size: 11.5px;
+          font-weight: 600;
+          padding: 6px 6px;
+          border-bottom: 1px solid #f1f5f9;
+          vertical-align: middle;
+        }
+        .v4-table tr:last-child td { border-bottom: none; }
+        .v4-bar-track {
+          width: 110px;
+          height: 6px;
+          background: #e2e8f0;
+          border-radius: 999px;
+          overflow: hidden;
+          margin-top: 3px;
+        }
+        .v4-bar-fill {
+          height: 100%;
+          border-radius: 999px;
+          background: #16a34a;
+        }
+        .v4-status-pass {
+          background: #f0fdf4;
+          color: #16a34a;
+          border: 1px solid #bbf7d0;
+          padding: 1px 7px;
+          border-radius: 4px;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 0.03em;
+        }
+
+        /* Large Touch Scan Trigger */
+        .v4-actions-bar {
+          display: flex;
+          gap: 10px;
+          height: 50px;
+          flex-shrink: 0;
+        }
+        .v4-btn-scan-hero {
+          flex: 1;
+          background: #e11d48;
+          border: 1px solid #be123c;
+          border-radius: 8px;
+          color: #ffffff;
+          font-family: 'Google Sans', sans-serif;
+          font-size: 15px;
+          font-weight: 900;
+          letter-spacing: 0.03em;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          cursor: pointer;
+          box-shadow: 0 3px 10px rgba(225, 29, 72, 0.3);
+          transition: transform 0.15s ease, background 0.15s ease;
+        }
+        .v4-btn-scan-hero:active { transform: scale(0.98); }
+        .v4-btn-scan-hero:hover { background: #be123c; }
+
+        .v4-btn-secondary {
+          width: 120px;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          color: #334155;
+          font-size: 12px;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          cursor: pointer;
+        }
+        .v4-btn-secondary:hover { background: #f8fafc; color: #0f172a; }
+        .v4-btn-secondary:active { transform: scale(0.98); }
+      </style>
+
+      <div class="v4-root">
+        <!-- Precision Header -->
+        <div class="v4-header">
+          <div class="v4-brand">
+            <div class="v4-logo-pill">R</div>
+            <span class="v4-brand-title">Quality Analyzer</span>
+            <div class="v4-header-sep"></div>
+            <!-- Unified Capsule -->
+            <div class="v4-capsule" title="Sample Batch & Lot Identification">
+              <div class="v4-capsule-seg">
+                <span class="v4-capsule-lbl">BATCH</span>
+                <span class="v4-capsule-val">2026-001</span>
+              </div>
+              <span style="color:#cbd5e1; font-weight:300;">/</span>
+              <div class="v4-capsule-seg">
+                <span class="v4-capsule-lbl">LOT</span>
+                <span class="v4-capsule-val">LOT-A</span>
+              </div>
+            </div>
+            <div class="v4-tray-chip">Tray: &le; 5.000g</div>
+          </div>
+
+          <div class="v4-header-right">
+            <div class="v4-time-pill" title="Inspection Timestamp">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span class="v4-time-val">04/11 21:08</span>
+            </div>
+            <button class="v4-btn-util" onclick="window.print()" title="Print Certificate">
+              <span>&#x1f5a8; Print</span>
+            </button>
+            <button class="v4-btn-util" onclick="alert('Viewing Inspection History')" title="Past Records">
+              <span>&#x23f3; History</span>
+            </button>
+            <div class="v4-live-pill" title="Hardware Optical Dual-Scan Server Online">
+              <span class="v4-live-dot"></span>
+              <span>LIVE 600 DPI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Body: Left Optical Stage (Variant 3) + Right Refraction (Variant 1) -->
+        <div class="v4-body">
+          <!-- Left Column: Side-by-Side Dual Platen Optical Stage -->
+          <div class="v4-col-optical">
+            <div class="v4-stage-card">
+              <div class="v4-card-title">
+                <span>Dual-Platen Optical Inspection</span>
+                <span style="color:#0284c7; font-weight:800;">726 Grains Detected</span>
+              </div>
+
+              <!-- Side-by-Side Platen Feed -->
+              <div class="v4-dual-stage">
+                <!-- Platen 1 (Bottom Primary) -->
+                <div class="v4-platen-box">
+                  <span class="v4-platen-badge">PLATEN 1 (BOTTOM PRIMARY)</span>
+                  <img src="/static/uploads/boxed_dual_test.jpg" onerror="this.src='/static/test_boxed_dual.jpg'" alt="Platen 1 View" />
+                  <span class="v4-platen-count">726 / 726 Boxed</span>
+                </div>
+                <!-- Platen 2 (Top Surface) -->
+                <div class="v4-platen-box">
+                  <span class="v4-platen-badge">PLATEN 2 (TOP SURFACE)</span>
+                  <img src="/static/uploads/boxed_dual_test.jpg" onerror="this.src='/static/test_boxed_dual.jpg'" alt="Platen 2 View" />
+                  <span class="v4-platen-count" style="background:#059669;">Verified 100%</span>
+                </div>
+              </div>
+
+              <!-- Legend Bar -->
+              <div class="v4-legend-bar">
+                <div class="v4-leg-item"><span class="v4-leg-dot" style="background:#16a34a;"></span><span>Whole Rice</span></div>
+                <div class="v4-leg-item"><span class="v4-leg-dot" style="background:#f59e0b;"></span><span>Broken</span></div>
+                <div class="v4-leg-item"><span class="v4-leg-dot" style="background:#dc2626;"></span><span>Damaged</span></div>
+                <div class="v4-leg-item"><span class="v4-leg-dot" style="background:#9333ea;"></span><span>Discoloured</span></div>
+                <div class="v4-leg-item"><span class="v4-leg-dot" style="background:#0284c7;"></span><span>Chalky</span></div>
+              </div>
+
+              <!-- Kernel Geometry Deck -->
+              <div class="v4-metrics-deck">
+                <div class="v4-metric-box">
+                  <div class="v4-metric-val">6.45 <span style="font-size:10px;">mm</span></div>
+                  <div class="v4-metric-lbl">Avg Length</div>
+                </div>
+                <div class="v4-metric-box">
+                  <div class="v4-metric-val">2.12 <span style="font-size:10px;">mm</span></div>
+                  <div class="v4-metric-lbl">Avg Breadth</div>
+                </div>
+                <div class="v4-metric-box" style="background:#f0f9ff; border-color:#bae6fd;">
+                  <div class="v4-metric-val" style="color:#0284c7;">3.05</div>
+                  <div class="v4-metric-lbl" style="color:#0369a1;">L/B (Grade A)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Decision & Refraction Table -->
+          <div class="v4-col-decision">
+            <!-- Verdict Hero -->
+            <div class="v4-verdict-card">
+              <div>
+                <div class="v4-verdict-title">APSCSCL Discharge Verdict</div>
+                <div class="v4-verdict-grade">GRADE 1</div>
+                <div style="font-size:11px; font-weight:700; color:#166534; margin-top:2px;">&#x2713; Fully Meets Mandatory Procurement Specifications</div>
+              </div>
+              <div class="v4-verdict-chip">&#x2713; ACCEPTED</div>
+            </div>
+
+            <!-- Refraction Table with Progress Gauges -->
+            <div class="v4-refract-card">
+              <div class="v4-card-title">
+                <span>APSCSCL Refraction Table</span>
+                <span style="color:#16a34a; font-weight:800;">PASSING ALL LIMITS</span>
+              </div>
+              <table class="v4-table">
+                <thead>
+                  <tr>
+                    <th>Defect Parameter</th>
+                    <th>Measured</th>
+                    <th>Max Limit</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <div>Broken Grains</div>
+                      <div class="v4-bar-track"><div class="v4-bar-fill" style="width:49.6%;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">12.40%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">25.0%</td>
+                    <td><span class="v4-status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Damaged Grains</div>
+                      <div class="v4-bar-track"><div class="v4-bar-fill" style="width:24.0%;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">1.20%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">5.0%</td>
+                    <td><span class="v4-status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Discoloured Grains</div>
+                      <div class="v4-bar-track"><div class="v4-bar-fill" style="width:12.0%;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">0.60%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">5.0%</td>
+                    <td><span class="v4-status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Chalky Grains</div>
+                      <div class="v4-bar-track"><div class="v4-bar-fill" style="width:64.0%;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">3.20%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">5.0%</td>
+                    <td><span class="v4-status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Foreign Matter</div>
+                      <div class="v4-bar-track"><div class="v4-bar-fill" style="width:20.0%;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">0.10%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">0.5%</td>
+                    <td><span class="v4-status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div>Whole Rice Kernel</div>
+                      <div class="v4-bar-track"><div class="v4-bar-fill" style="width:87.6%; background:#0284c7;"></div></div>
+                    </td>
+                    <td><strong style="font-family:monospace; color:#0f172a;">87.60%</strong></td>
+                    <td style="color:#64748b; font-family:monospace;">Baseline</td>
+                    <td><span class="v4-status-pass" style="background:#f0f9ff; color:#0284c7; border-color:#bae6fd;">GOOD</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Big Tactile Scan CTA Bar -->
+            <div class="v4-actions-bar">
+              <button class="v4-btn-scan-hero" onclick="alert('Initiating Calibrated Dual-Platen Optical Scan...')">
+                <span>&#x25b6; INITIATE DUAL SCAN</span>
+              </button>
+              <button class="v4-btn-secondary" onclick="alert('Opening Full Resolution Platen Viewer...')">
+                <span>&#x229e; Full Dual View</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      `;
+    }
+
+    const variants = [renderVariant1, renderVariant2, renderVariant3, renderVariant4];
+    const stage = document.getElementById('stage');
+    const picker = document.querySelector('.proto-picker');
+    const highlight = picker.querySelector('.proto-picker-highlight');
+    const items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+    const replay = picker.querySelector('.proto-picker-replay');
+    let current = 0;
+
+    function moveHighlight() {
+      const el = items[current];
+      highlight.style.width = el.offsetWidth + 'px';
+      highlight.style.transform = `translateX(${el.offsetLeft}px)`;
+    }
+
+    function mount(i) {
+      stage.innerHTML = '';
+      requestAnimationFrame(() => { stage.innerHTML = variants[i](); });
+    }
+
+    function setActive(i) {
+      if (i < 0 || i >= variants.length) return;
+      current = i;
+      items.forEach((el, j) => {
+        el.toggleAttribute('data-active', j === i);
+        if (j === i) el.setAttribute('aria-current', 'true');
+        else el.removeAttribute('aria-current');
+      });
+      moveHighlight();
+      const url = new URL(location);
+      url.searchParams.set('v', i + 1);
+      history.replaceState(null, '', url);
+      mount(i);
+    }
+
+    items.forEach((el, i) => el.addEventListener('click', () => setActive(i)));
+    replay?.addEventListener('click', () => mount(current));
+    window.addEventListener('resize', moveHighlight);
+
+    document.addEventListener('keydown', (e) => {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const num = parseInt(e.key, 10);
+      if (num >= 1 && num <= variants.length) setActive(num - 1);
+      else if (e.key === 'ArrowRight') setActive((current + 1) % variants.length);
+      else if (e.key === 'ArrowLeft') setActive((current - 1 + variants.length) % variants.length);
+      else if (e.key === 'r' || e.key === 'R') mount(current);
+    });
+
+    const requested = parseInt(new URLSearchParams(location.search).get('v'), 10);
+    setActive(requested >= 1 && requested <= variants.length ? requested - 1 : 3);
+    requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));
+  </script>
+</body>
+</html>

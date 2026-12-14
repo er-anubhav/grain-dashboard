@@ -1,0 +1,21 @@
+=================================
+   RICE CROP ANALYZER REPORT     
+=================================
+Batch   : 1365
+Test    : Test2
+Model   : Modelv2.2
+Total   : 1406 (Bot=1402, TopFill=4)
+---------------------------------
+Whole          :  1216 ( 86.5%)
+Big_Broken     :   121 (  8.6%)
+Small_Broken   :    46 (  3.3%)
+Chalky         :    23 (  1.6%)
+Discoloured    :     0 (  0.0%)
+Damaged        :     0 (  0.0%)
+Red_Grain      :     0 (  0.0%)
+Dehusked       :     0 (  0.0%)
+Husk           :     0 (  0.0%)
+FM             :     0 (  0.0%)
+---------------------------------
+Organic FM (<35%): 2
+=================================

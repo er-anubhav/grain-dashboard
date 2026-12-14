@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ITS Grain Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif; font-weight: 400 !important; box-sizing: border-box; }
+  body { background: #0b1120; color: #e2e8f0; margin: 0; padding: 28px 36px; }
+  .header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #1e293b; padding-bottom: 14px; margin-bottom: 24px; }
+  .header h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: 0.3px; }
+  .header span { font-size: 13px; color: #38bdf8; background: #0f172a; padding: 4px 12px; border-radius: 999px; border: 1px solid #1e293b; }
+  .layout { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+  .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { margin: 0 0 14px; font-size: 17px; color: #cbd5e1; }
+  label { display: block; font-size: 13px; color: #94a3b8; margin-top: 14px; }
+  input[type=text], input[type=file] { width: 100%; margin-top: 6px; padding: 9px 11px; background: #0b1120; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; font-size: 14px; }
+  button { width: 100%; padding: 11px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; transition: opacity 0.15s; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: #0284c7; color: #fff; margin-top: 18px; }
+  .btn-print { background: #059669; color: #fff; margin-top: 10px; }
+  .status { margin-top: 14px; font-size: 13px; color: #38bdf8; min-height: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; }
+  .kpi .k { font-size: 12px; color: #94a3b8; }
+  .kpi .v { font-size: 22px; color: #f8fafc; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid #1f2937; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #94a3b8; font-size: 13px; }
+  tr:hover { background: #0f172a; }
+  img { width: 100%; border-radius: 8px; border: 1px solid #1f2937; display: block; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+function App() {
+  const [batchId, setBatchId] = React.useState("Batch-01");
+  const [imgB64, setImgB64] = React.useState("");
+  const [topB64, setTopB64] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [result, setResult] = React.useState(null);
+  const [status, setStatus] = React.useState("");
+
+  const onFile = (setter) => (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => setter(reader.result);
+    reader.readAsDataURL(f);
+  };
+
+  const runModel = async () => {
+    if (!imgB64) return;
+    setLoading(true);
+    setStatus("Analyzing sample...");
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ batch_id: batchId, image_b64: imgB64, top_b64: topB64 || null }),
+      });
+      const data = await res.json();
+      setResult(data);
+      setStatus(`Analysis complete — ${data.summary.total_grains} grains detected.`);
+    } catch (err) {
+      setStatus("Error: " + err.message);
+    }
+    setLoading(false);
+  };
+
+  const printEC50 = async () => {
+    if (!result) return;
+    setStatus("Sending to Everycom-EC58...");
+    const res = await fetch("/api/print", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ batch_id: result.batch_id, summary: result.summary, percentages: result.percentages }),
+    });
+    const j = await res.json();
+    setStatus(j.success ? "Printed on Everycom-EC58!" : (j.message || "Printer not connected"));
+  };
+
+  const wholePct = result ? ((result.counts.Whole / Math.max(1, result.summary.total_grains)) * 100).toFixed(1) : "0.0";
+
+  return (
+    <div>
+      <div className="header">
+        <h1>ITS Grain Analyzer</h1>
+        <span>Model v2 Final</span>
+      </div>
+      <div className="layout">
+        <div className="card">
+          <h2>Sample Input</h2>
+          <label>Batch ID</label>
+          <input type="text" value={batchId} onChange={(e) => setBatchId(e.target.value)} />
+          <label>Bottom Panel Image (Required)</label>
+          <input type="file" accept="image/*" onChange={onFile(setImgB64)} />
+          <label>Top Panel Image (Optional — fills missing)</label>
+          <input type="file" accept="image/*" onChange={onFile(setTopB64)} />
+          <button className="btn-primary" onClick={runModel} disabled={!imgB64 || loading}>
+            {loading ? "Analyzing..." : "Run Analysis"}
+          </button>
+          {result && (
+            <button className="btn-print" onClick={printEC50}>
+              Print on EC50
+            </button>
+          )}
+          <div className="status">{status}</div>
+        </div>
+
+        <div>
+          {result ? (
+            <>
+              <div className="kpis">
+                <div className="kpi"><div className="k">Total Grains</div><div className="v">{result.summary.total_grains}</div></div>
+                <div className="kpi"><div className="k">Whole Rice</div><div className="v">{wholePct}%</div></div>
+                <div className="kpi"><div className="k">Reference Lw</div><div className="v">{result.lw_px} px</div></div>
+                <div className="kpi"><div className="k">Organic FM (&lt;35%)</div><div className="v">{result.organic_fm}</div></div>
+              </div>
+              <div className="card">
+                <h2>Classification Breakdown — {result.batch_id}</h2>
+                <table>
+                  <thead>
+                    <tr><th>Class</th><th>Count</th><th>Percentage</th></tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(result.counts).map(([k, v]) => (
+                      <tr key={k}>
+                        <td>{k.replace("_", " ")}</td>
+                        <td>{v}</td>
+                        <td>{((v / Math.max(1, result.summary.total_grains)) * 100).toFixed(2)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="card">
+                <h2>Annotated Inspection</h2>
+                <img src={"data:image/jpeg;base64," + result.annotated_b64} alt="Annotated" />
+              </div>
+            </>
+          ) : (
+            <div className="card" style={{ textAlign: "center", padding: "60px 20px", color: "#64748b" }}>
+              Upload a bottom panel image and click Run Analysis to view results.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

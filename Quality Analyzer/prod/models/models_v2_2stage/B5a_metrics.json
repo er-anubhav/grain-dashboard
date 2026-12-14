@@ -1,0 +1,139 @@
+{
+  "exp": "B5a_hybrid_convnext_fusion",
+  "backbone": "convnext_tiny.fb_in22k_ft_in1k",
+  "params_M": 28.04,
+  "best_epoch": 9,
+  "train_secs": 456.7,
+  "val_macro_f1": 75.18,
+  "test_acc": 85.51,
+  "test_macro_f1": 81.78,
+  "test_weighted_f1": 85.82,
+  "scanner_only_acc": 84.05,
+  "scanner_only_macro_f1": 77.91,
+  "tta4_acc": 85.51,
+  "tta4_macro_f1": 81.68,
+  "temperature": 0.899,
+  "ece_raw_pct": 5.29,
+  "ece_cal_pct": 2.8,
+  "sel_acc_95": 87.61,
+  "sel_thresh_95": 0.5137,
+  "sel_acc_90": 89.94,
+  "sel_thresh_90": 0.5814,
+  "sel_acc_80": 92.53,
+  "sel_thresh_80": 0.6809,
+  "tta4_sel_acc_90": 89.84,
+  "onnx_size_mb": 112.3,
+  "onnx_4thread_cpu_ms": 29.25,
+  "per_class_f1": {
+    "whole": 92.05,
+    "big_broken": 59.52,
+    "small_broken": 76.54,
+    "chalky": 76.44,
+    "damaged": 96.15,
+    "discoloured": 80.0,
+    "husk": 85.71,
+    "foreign_matter": 87.8
+  },
+  "per_class_recall": {
+    "whole": 88.87,
+    "big_broken": 61.73,
+    "small_broken": 76.86,
+    "chalky": 80.22,
+    "damaged": 94.34,
+    "discoloured": 100.0,
+    "husk": 83.61,
+    "foreign_matter": 85.71
+  },
+  "per_class_prec": {
+    "whole": 95.46,
+    "big_broken": 57.47,
+    "small_broken": 76.23,
+    "chalky": 73.0,
+    "damaged": 98.04,
+    "discoloured": 66.67,
+    "husk": 87.93,
+    "foreign_matter": 90.0
+  },
+  "confusion_matrix": [
+    [
+      463,
+      9,
+      2,
+      22,
+      0,
+      23,
+      2,
+      0
+    ],
+    [
+      9,
+      50,
+      21,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      25,
+      93,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      11,
+      2,
+      3,
+      73,
+      0,
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      2,
+      0,
+      100,
+      0,
+      0,
+      3
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      60,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      6,
+      51,
+      3
+    ],
+    [
+      1,
+      0,
+      1,
+      1,
+      2,
+      0,
+      4,
+      54
+    ]
+  ]
+}
