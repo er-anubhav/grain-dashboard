@@ -1,0 +1,18 @@
+[Unit]
+Description=Duvcon Moisture Meter to Everycom EC-58 Thermal Printer
+After=local-fs.target
+
+[Service]
+Type=simple
+User=bigb-cm5
+Group=bigb-cm5
+SupplementaryGroups=lp dialout gpio
+WorkingDirectory=/home/bigb-cm5/prod/hardware
+ExecStart=/home/bigb-cm5/prod/hardware/run_duvcon_printer.sh
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

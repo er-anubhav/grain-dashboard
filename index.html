@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I.T.S Grain Analyzer</title>
+<style>
+:root{
+  --bg:#F9F8F4;
+  --border:#2C3E50;
+  --text:#333333;
+  --muted:#555555;
+  --blue:#007BFF;
+  --yellow:#D4A017;
+  --green:#28A745;
+  --red:#DC3545;
+  --grey:#A0A0A0;
+  --hl:#E9ECEF;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:var(--border);
+  color:var(--text);
+  font-family:"Product Sans Light","Product Sans",Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  font-weight:300;
+  user-select:none;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid var(--blue);
+  outline-offset:2px;
+}
+
+.kiosk-shell{
+  width:100%;
+  height:100%;
+  padding:8px;
+  background:var(--border);
+}
+.bg-frame{
+  position:relative;
+  width:100%;
+  height:100%;
+  background:var(--bg);
+  overflow:hidden;
+}
+
+/* Top-Left QR */
+.qr-frame{
+  position:absolute;
+  left:2%;
+  top:2.2%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  z-index:2;
+}
+.qr-title{font-size:11.5px;color:var(--text);font-weight:400}
+.qr-canvas{display:block;width:128px;height:128px;image-rendering:pixelated;background:#fff}
+.qr-url{font-size:11.5px;color:var(--blue);background:transparent;border:0;padding:0}
+.qr-url:hover{text-decoration:underline}
+
+/* Top-Right Network + Moisture */
+.top-right{
+  position:absolute;
+  right:2%;
+  top:2.2%;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  z-index:3;
+}
+.moisture-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:#fff;
+  border:1px solid #cbd5e1;
+  padding:5px 11px;
+  font-size:13px;
+  color:var(--text);
+}
+.net-wrap{position:relative}
+.net-label{
+  border:0;
+  background:transparent;
+  font-size:14px;
+  font-weight:400;
+  color:var(--green);
+  padding:4px 6px;
+}
+.net-label.offline{color:var(--red)}
+.tooltip{
+  position:absolute;
+  right:0;
+  top:100%;
+  margin-top:4px;
+  background:var(--border);
+  color:#fff;
+  font-size:11px;
+  padding:5px 9px;
+  white-space:nowrap;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .12s ease;
+}
+.net-wrap:hover .tooltip{opacity:1}
+
+/* Bottom-Left Exit & Back */
+.bottom-left{
+  position:absolute;
+  left:2%;
+  bottom:2.2%;
+  display:flex;
+  gap:10px;
+  z-index:2;
+}
+.exit-btn{
+  background:var(--red);
+  color:#fff;
+  border:0;
+  font-size:14px;
+  padding:8px 18px;
+}
+.back-btn{
+  background:var(--border);
+  color:#fff;
+  border:0;
+  font-size:14px;
+  padding:8px 16px;
+}
+.exit-btn:hover,.back-btn:hover{filter:brightness(.93)}
+
+/* Center Main Frame */
+.main-frame{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  width:min(940px,92%);
+}
+.title-label{
+  margin:0 0 8px;
+  font-size:34px;
+  font-weight:300;
+  color:var(--text);
+  letter-spacing:-.4px;
+  line-height:1.15;
+  text-align:center;
+}
+.batch-label{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:15px;
+  font-weight:300;
+  padding:2px 8px;
+  margin-bottom:18px;
+}
+.batch-label:hover{color:var(--blue)}
+
+.content-frame{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+/* Screen 1: Batch & Lot Entry */
+.entry-card{
+  background:#fff;
+  border:1px solid #cbd5e1;
+  padding:26px 32px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:20px;
+}
+.inline-session{display:flex;gap:16px}
+.inline-field{display:flex;flex-direction:column;gap:5px}
+.inline-field label{font-size:12.5px;color:var(--muted)}
+.inline-field input{
+  width:210px;
+  padding:10px 12px;
+  border:1px solid #999;
+  background:#fff;
+  color:var(--text);
+  font-size:17px;
+  text-align:center;
+}
+
+/* Pill Buttons */
+.pill-btn{
+  border:0;
+  border-radius:999px;
+  color:#fff;
+  font-size:18px;
+  font-weight:300;
+  min-width:230px;
+  height:56px;
+  padding:0 26px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--green);
+  transition:filter .12s ease;
+}
+.pill-btn:hover{filter:brightness(.95)}
+.pill-btn.blue{background:var(--blue)}
+.pill-btn.dark{background:var(--border)}
+.pill-btn.testing{background:var(--grey);cursor:default}
+.pill-btn.abort{background:var(--red)}
+.pill-btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+
+/* Screen 2: 3-Card Checklist Hub */
+.hub-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  width:100%;
+}
+.hub-card{
+  background:#fff;
+  border:2px solid var(--border);
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:14px;
+  min-height:290px;
+}
+.hub-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+}
+.hub-step{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.4px}
+.badge{
+  font-size:12px;
+  font-weight:600;
+  padding:3px 10px;
+  border-radius:999px;
+  background:#e2e8f0;
+  color:#334155;
+}
+.badge.done{background:#dcfce7;color:#166534}
+.badge.ready{background:#dbeafe;color:#1e40af}
+.hub-card h2{margin:0;font-size:20px;font-weight:400;color:var(--text)}
+.hub-summary{
+  font-size:14px;
+  color:var(--muted);
+  line-height:1.45;
+  min-height:66px;
+}
+.hub-actions{display:flex;flex-direction:column;gap:8px}
+.hub-btn{
+  border:0;
+  color:#fff;
+  padding:11px 14px;
+  font-size:15px;
+  font-weight:400;
+  background:var(--green);
+}
+.hub-btn.blue{background:var(--blue)}
+.hub-btn.dark{background:var(--border)}
+.hub-btn.sec{background:#eef2f6;color:var(--text);border:1px solid #cbd5e1;font-size:13.5px;padding:8px 12px}
+.hub-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Testing Sequence */
+.controls-frame{display:flex;gap:16px;margin:12px 0 8px}
+.ctrl-btn{border:0;color:#fff;font-size:14px;padding:9px 20px}
+.ctrl-btn.pause{background:var(--yellow)}
+.ctrl-btn.resume{background:var(--green)}
+.ctrl-btn.abort{background:var(--red)}
+.steps-frame{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:12px}
+.step-row{display:flex;align-items:center;gap:16px}
+.step-canvas{display:block;width:46px;height:46px;flex:none}
+.step-text{font-size:20px;font-weight:300;color:var(--yellow)}
+.step-text.done{color:var(--green)}
+.step-text.fail{color:var(--red)}
+.load-frame{display:flex;flex-direction:column;align-items:center;margin-top:16px}
+.load-label{font-size:15px;color:var(--blue);margin-bottom:8px}
+.load-track{width:220px;height:5px;background:var(--border);overflow:hidden}
+.load-fill{width:0%;height:100%;background:var(--blue)}
+
+/* Results Split Frame */
+.split-frame{display:flex;align-items:flex-start;gap:36px;width:100%;justify-content:center}
+.left-col{display:flex;flex-direction:column;align-items:center;gap:14px}
+.scan-photo-frame{
+  border:3px solid var(--text);
+  background:#1f2421;
+  width:380px;
+  height:285px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.scan-photo-frame canvas,.scan-photo-frame img{width:100%;height:100%;display:block;object-fit:contain}
+.right-col{display:flex;flex-direction:column;align-items:flex-start;min-width:350px}
+.sec-cap{font-size:11.5px;font-weight:400;letter-spacing:.3px;color:var(--text);margin-bottom:2px}
+.uniformity-val{font-size:21px;font-weight:400;color:var(--green);margin-bottom:12px}
+.uniformity-val.mixed{color:var(--yellow)}
+.uniformity-val.empty{color:var(--red)}
+.proportion-val{font-size:15px;font-weight:400;color:var(--blue);line-height:1.4;margin-bottom:14px}
+
+.guide-table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:1px;
+  background:var(--border);
+  margin-top:4px;
+}
+.guide-table th,.guide-table td{background:var(--bg);color:var(--text);text-align:left;font-weight:400}
+.guide-table th{font-size:10.5px;padding:4px 10px}
+.guide-table td{font-size:12px;padding:4px 10px}
+.guide-table td:first-child,.guide-table th:first-child{padding:4px 7px;text-align:center;width:26px}
+.guide-table tr.active td{background:var(--hl);font-weight:700}
+.color-dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #CBD5E1;vertical-align:middle}
+
+/* Final Combined Report (APSCSCL Certificate Format) */
+.report-card{
+  background:#fff;
+  border:2px solid #1B365D;
+  padding:12px 16px;
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.cert-title{text-align:center;font-size:13px;font-weight:700;color:#1B365D;letter-spacing:.2px}
+.cert-sub{text-align:center;font-size:10.5px;color:var(--muted);margin-top:-4px}
+.cert-banner{background:#1B365D;color:#fff;text-align:center;font-size:12px;font-weight:700;padding:4px 8px;letter-spacing:.6px}
+.cert-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cert-meta-table{width:100%;border-collapse:collapse;font-size:11.5px;background:#F8F9FA;border:1px solid #DEE2E6}
+.cert-meta-table td{padding:2.5px 7px;border-bottom:1px solid #DEE2E6}
+.cert-meta-table td:first-child{font-weight:700;color:#212529;width:44%}
+.report-table{width:100%;border-collapse:collapse;font-size:11.5px;border:1px solid #DEE2E6}
+.report-table th,.report-table td{padding:3px 6px;border:1px solid #DEE2E6;text-align:center}
+.report-table th{background:#1B365D;color:#fff;font-weight:700;font-size:10.5px}
+.report-table td:nth-child(2){text-align:left}
+.st-ok{color:#198754;font-weight:700}
+.st-bad{color:#DC3545;font-weight:700}
+.disp-banner{text-align:center;color:#fff;font-size:12.5px;font-weight:700;padding:5px 8px;background:#198754;letter-spacing:.5px}
+.disp-banner.bad{background:#DC3545}
+.report-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:2px}
+
+/* Modals */
+dialog{
+  border:2px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  padding:20px 24px;
+  width:min(380px,90vw);
+  max-height:90vh;
+  overflow:auto;
+  box-shadow:0 14px 40px #00000033;
+}
+dialog::backdrop{background:#00000055}
+dialog h2{margin:0 0 14px;font-size:21px;font-weight:400;text-align:center}
+.wifi-list{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.wifi-item{background:#fff;border:1px solid #888;padding:9px 12px;font-size:13.5px;text-align:left;color:var(--text)}
+.modal-field{margin-bottom:11px}
+.modal-field label{display:block;font-size:12.5px;margin-bottom:4px;color:var(--muted)}
+.modal-field input,.modal-field select{width:100%;padding:8px 10px;border:1px solid #999;background:#fff;color:var(--text);font-size:14px}
+.modal-btns{display:flex;justify-content:center;gap:12px;margin-top:16px}
+.flat-btn{border:0;padding:9px 24px;font-size:13.5px;color:#fff;background:var(--blue)}
+.flat-btn.red{background:var(--red)}
+.flat-btn.green{background:var(--green)}
+.modal-msg{font-size:13px;color:var(--red);min-height:18px;text-align:center;margin-top:6px}
+[hidden]{display:none!important}
+
+@media print{
+  .qr-frame,.top-right,.bottom-left,.report-actions{display:none!important}
+  .kiosk-shell,.bg-frame{padding:0;background:#fff;height:auto;overflow:visible}
+  .main-frame{position:static;transform:none;width:100%}
+  .report-card{border:1px solid #000}
+}
+</style>
+</head>
+<body>
+<div class="kiosk-shell">
+  <div class="bg-frame">
+    <div class="qr-frame">
+      <div class="qr-title">Scan to view Dashboard</div>
+      <canvas id="qrCanvas" class="qr-canvas" width="128" height="128" aria-label="Dashboard QR Code"></canvas>
+      <button class="qr-url" id="qrUrlBtn">http://127.0.0.1:5000</button>
+    </div>
+
+    <div class="top-right">
+      <div class="moisture-pill" id="moisturePill">Moisture: --% · --°C</div>
+      <div class="net-wrap">
+        <button class="net-label" id="netLabel">Demo Network</button>
+        <div class="tooltip" id="netTooltip">Connected · Click to manage Wi-Fi</div>
+      </div>
+    </div>
+
+    <main class="main-frame">
+      <h1 class="title-label" id="titleLabel">I.T.S Grain Analyzer</h1>
+      <button class="batch-label" id="batchLabel">Batch: BATCH-2026-001 | Lot: LOT-A</button>
+      <div class="content-frame" id="contentFrame"></div>
+    </main>
+
+    <div class="bottom-left">
+      <button class="exit-btn" id="exitBtn">Exit</button>
+      <button class="back-btn" id="backHubBtn" hidden>← Checklist</button>
+    </div>
+  </div>
+</div>
+
+<!-- Wi-Fi Modals -->
+<dialog id="wifiDialog">
+  <h2>Select a Wi-Fi Network</h2>
+  <div class="wifi-list" id="wifiList"></div>
+  <div class="modal-btns"><button class="flat-btn red" data-close="wifiDialog">Cancel</button></div>
+</dialog>
+<dialog id="wifiPwdDialog">
+  <h2>Wi-Fi Password</h2>
+  <p id="wifiPwdPrompt" style="font-size:13.5px;margin-bottom:10px;text-align:center"></p>
+  <div class="modal-field"><input type="password" id="wifiPwdInput" placeholder="Leave blank if open network"></div>
+  <div class="modal-btns"><button class="flat-btn green" id="wifiConnectBtn">Connect</button><button class="flat-btn red" data-close="wifiPwdDialog">Cancel</button></div>
+</dialog>
+
+<!-- Admin PIN Exit Modal -->
+<dialog id="pinDialog">
+  <h2>System Locked</h2>
+  <p style="font-size:13.5px;margin-bottom:10px;text-align:center">Enter Administrator PIN:</p>
+  <div class="modal-field"><input type="password" id="pinInput" inputmode="numeric" placeholder="PIN (1234)"></div>
+  <div class="modal-msg" id="pinMsg"></div>
+  <div class="modal-btns"><button class="flat-btn green" id="pinConfirmBtn">Unlock &amp; Exit</button><button class="flat-btn red" data-close="pinDialog">Cancel</button></div>
+</dialog>
+
+<!-- Session & Demo Config Modal -->
+<dialog id="sessionDialog">
+  <h2>Batch &amp; Test Settings</h2>
+  <div class="modal-field"><label for="inSample">Sample ID</label><input id="inSample"></div>
+  <div class="modal-field"><label for="inBatch">Batch No</label><input id="inBatch"></div>
+  <div class="modal-field"><label for="inLot">Lot No</label><input id="inLot"></div>
+  <div class="modal-field"><label for="inScenario">Demo Age Scenario</label>
+    <select id="inScenario"><option value="mixed">Mixed Ages Detected</option><option value="uniform">Uniform Age</option><option value="empty">No Valid Sample</option></select>
+  </div>
+  <div class="modal-field"><label for="inTiming">Step Countdown Timing</label>
+    <select id="inTiming"><option value="fast">Fast Demo (2s / 3s / 1s)</option><option value="hardware">Hardware Timing (6s / 15s / 3s)</option></select>
+  </div>
+  <div class="modal-btns"><button class="flat-btn green" id="saveSessionBtn">Save</button><button class="flat-btn red" data-close="sessionDialog">Cancel</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
+
+const COLOR_MATRIX=[
+  {name:'Green',        hex:'#22c55e',age:'1-2 Months'},
+  {name:'Avocado Green',hex:'#84cc16',age:'3-5 Months'},
+  {name:'Pale Yellow',  hex:'#fef08a',age:'6-8 Months'},
+  {name:'Amber Yellow', hex:'#f59e0b',age:'8-10 Months'},
+  {name:'Deep Orange',  hex:'#ea580c',age:'10-11 Months'},
+  {name:'Red',          hex:'#ef4444',age:'Above 1 Year'}
+];
+const COLOR_MAP=Object.fromEntries(COLOR_MATRIX.map(c=>[c.name,c]));
+
+const QUALITY_CLASSES=[
+  {name:'Whole Grains (Head Rice)',limit:'Min 80.0%',max:false,thr:80.0,hex:'#209b69'},
+  {name:'Broken Grains',           limit:'Max 15.0%',max:true, thr:15.0,hex:'#3a83e9'},
+  {name:'Chalky Grains',           limit:'Max 3.0%', max:true, thr:3.0, hex:'#e9b83b'},
+  {name:'Damaged Grains',          limit:'Max 2.0%', max:true, thr:2.0, hex:'#e87955'},
+  {name:'Discoloured Grains',      limit:'Max 1.0%', max:true, thr:1.0, hex:'#9972d3'},
+  {name:'Foreign Matter',          limit:'Max 0.5%', max:true, thr:0.5, hex:'#64748b'}
+];
+
+let session={sample_id:'Sample-0001',batch_no:'BATCH-2026-001',lot_no:'LOT-A',commodity:'Raw Rice'};
+let demoScenario='mixed',demoTiming='fast',backendConnected=false;
+
+let state={
+  screen:'ENTRY', // ENTRY | HUB | TESTING | ABORTED | RESULTS | REPORT
+  mode:'age',     // age | quality
+  ageDone:false,
+  qualityDone:false,
+  paused:false,
+  aborted:false,
+  spinAngle:0,
+  spinRaf:null,
+  activeStepIndex:-1,
+  steps:[],
+  loadingPct:0,
+  showLoading:false,
+  moisture:{moisture_pct:13.4,temperature_c:26.2,lot_no:'LOT-A',received_at:'Demo'},
+  ageResults:{status:'Mixed Ages Detected',colors:['Pale Yellow','Avocado Green'],ages:['62% 6-8 Months','38% 3-5 Months'],imageUrl:'',seed:31,timestamp:Date.now()},
+  qualityResults:{disposition:'GRADE_1',avgLengthMm:6.45,avgBreadthMm:2.12,counts:[928,24,12,19,11,6],seed:31}
+};
+
+/* Minimal QR Code Generator */
+const QR=(()=>{
+  const EC=[0,7,10,15,20],DATA=[0,19,34,55,80],CAP=[0,17,32,53,78],ALIGN=[0,[],[6,18],[6,22],[6,26]];
+  const EXP=new Uint8Array(512),LOG=new Uint8Array(256);let x=1;
+  for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=285}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  function rs(data,n){
+    let g=[1];for(let i=0;i<n;i++){const nx=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){nx[j]^=g[j];nx[j+1]^=mul(g[j],EXP[i])}g=nx}
+    const m=new Uint8Array(data.length+n);m.set(data);
+    for(let i=0;i<data.length;i++){const c=m[i];if(c)for(let j=0;j<g.length;j++)m[i+j]^=mul(g[j],c)}
+    return m.slice(data.length);
+  }
+  function encode(text){
+    const bytes=new TextEncoder().encode(text);let v=1;while(v<=4&&bytes.length>CAP[v])v++;if(v>4)v=4;
+    const dl=DATA[v],el=EC[v],sz=17+v*4,bits=[],push=(val,l)=>{for(let i=l-1;i>=0;i--)bits.push((val>>i)&1)};
+    push(4,4);push(bytes.length,8);for(const b of bytes.slice(0,CAP[v]))push(b,8);
+    for(let i=0;i<4&&bits.length<dl*8;i++)bits.push(0);while(bits.length%8)bits.push(0);
+    const data=new Uint8Array(dl);for(let i=0;i<bits.length/8;i++){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i*8+j];data[i]=b}
+    for(let i=bits.length/8,p=0;i<dl;i++,p^=1)data[i]=p?0x11:0xEC;
+    const ec=rs(data,el),st=[];for(const b of data)for(let i=7;i>=0;i--)st.push((b>>i)&1);for(const b of ec)for(let i=7;i>=0;i--)st.push((b>>i)&1);
+    const g=Array.from({length:sz},()=>new Int8Array(sz).fill(-1)),res=Array.from({length:sz},()=>new Uint8Array(sz));
+    const set=(r,c,val)=>{if(r>=0&&c>=0&&r<sz&&c<sz){g[r][c]=val;res[r][c]=1}};
+    const fin=(r0,c0)=>{for(let dr=-1;dr<=7;dr++)for(let dc=-1;dc<=7;dc++)set(r0+dr,c0+dc,(dr>=0&&dr<=6&&dc>=0&&dc<=6)&&(dr===0||dr===6||dc===0||dc===6||(dr>=2&&dr<=4&&dc>=2&&dc<=4))?1:0)};
+    fin(0,0);fin(0,sz-7);fin(sz-7,0);
+    for(let i=8;i<sz-8;i++){set(6,i,i%2===0?1:0);set(i,6,i%2===0?1:0)}
+    for(const ar of ALIGN[v])for(const ac of ALIGN[v])if(!res[ar][ac])for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)set(ar+dr,ac+dc,(Math.abs(dr)===2||Math.abs(dc)===2||(dr===0&&dc===0))?1:0);
+    set(sz-8,8,1);for(let i=0;i<9;i++)if(i!==6){res[8][i]=1;res[i][8]=1}for(let i=0;i<8;i++){res[8][sz-1-i]=1;res[sz-1-i][8]=1}
+    let k=0,dir=-1;for(let c=sz-1;c>0;c-=2){if(c===6)c--;for(let s=0;s<sz;s++){const r=dir===-1?sz-1-s:s;for(let dc=0;dc<2;dc++)if(!res[r][c-dc])g[r][c-dc]=k<st.length?st[k++]:0}dir*=-1}
+    const m=g.map((row,r)=>row.map((val,c)=>res[r][c]?val:(val^(((r+c)%2===0)?1:0))));
+    for(let i=0;i<15;i++){const b=(0x77C4>>i)&1;if(i<6)m[i][8]=b;else if(i<8)m[i+1][8]=b;else m[sz-15+i][8]=b;if(i<8)m[8][sz-1-i]=b;else if(i<9)m[8][15-i]=b;else m[8][14-i]=b}
+    return m;
+  }
+  return {encode};
+})();
+
+function renderQR(url){
+  const c=$('qrCanvas'),ctx=c.getContext('2d'),m=QR.encode(url),n=m.length,q=2,cells=n+q*2,px=c.width,cell=Math.floor(px/cells),off=Math.floor((px-cell*cells)/2);
+  ctx.fillStyle='#FFF';ctx.fillRect(0,0,px,px);ctx.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(m[r][col])ctx.fillRect(off+(col+q)*cell,off+(r+q)*cell,cell,cell);
+  $('qrUrlBtn').textContent=url;
+}
+
+function rng(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
+
+function paintReactionDish(canvas,res){
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,r=rng(res.seed||31);
+  ctx.fillStyle='#242826';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#2c312e';ctx.beginPath();ctx.ellipse(w/2,h/2,w*0.34,h*0.41,0,0,Math.PI*2);ctx.fill();
+  const cols=res.colors&&res.colors.length&&res.colors[0]!=='None'?res.colors:['Pale Yellow'];
+  for(let i=0;i<64;i++){
+    const px=w*0.26+r()*w*0.48,py=h*0.24+r()*h*0.52,ang=r()*Math.PI,cfg=COLOR_MAP[cols[i%cols.length]]||COLOR_MAP['Pale Yellow'];
+    ctx.save();ctx.translate(px,py);ctx.rotate(ang);ctx.beginPath();ctx.ellipse(0,0,10+r()*4,4+r()*1.5,0,0,Math.PI*2);
+    ctx.fillStyle=cfg.hex;ctx.globalAlpha=0.82;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=cfg.hex;ctx.lineWidth=1.4;ctx.stroke();ctx.restore();
+  }
+  ctx.strokeStyle='#C8C8C8';ctx.lineWidth=1;ctx.strokeRect(w*0.25,h*0.25,w*0.5,h*0.5);
+}
+
+function paintQualityDish(canvas,qr){
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,r=rng(qr.seed||31),tot=qr.counts.reduce((a,b)=>a+b,0);
+  ctx.fillStyle='#242826';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<64;i++){
+    const px=w*0.14+r()*w*0.72,py=h*0.16+r()*h*0.68,ang=r()*Math.PI,len=11+r()*5,wd=4+r()*1.5,rr=r();
+    let cls=0,acc=0;for(let k=0;k<qr.counts.length;k++){acc+=qr.counts[k]/tot;if(rr<=acc){cls=k;break}}
+    const l=cls===1?len*.65:cls===2?len*.4:len;
+    ctx.save();ctx.translate(px,py);ctx.rotate(ang);ctx.beginPath();ctx.ellipse(0,0,l,wd,0,0,Math.PI*2);
+    ctx.fillStyle=cls===3?'#f7f4e7':'#e7dec0';ctx.fill();ctx.strokeStyle=QUALITY_CLASSES[cls].hex;ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+  }
+  ctx.strokeStyle='#C8C8C8';ctx.lineWidth=1;ctx.strokeRect(w*0.25,h*0.25,w*0.5,h*0.5);
+}
+
+function updateSessionLabels(){
+  $('batchLabel').textContent=`Batch: ${session.batch_no} | Lot: ${session.lot_no}`;
+  $('moisturePill').textContent=`Moisture: ${state.moisture.moisture_pct ?? '--'}% · ${state.moisture.temperature_c ?? '--'}°C`;
+}
+
+function drawAllStepCanvases(){
+  state.steps.forEach((st,i)=>{
+    const c=$('stepCanvas-'+i);if(!c)return;
+    const ctx=c.getContext('2d'),cw=c.width,mid=cw/2;ctx.clearRect(0,0,cw,cw);
+    if(st.status==='active'){
+      ctx.beginPath();const s=(-state.spinAngle)*Math.PI/180;ctx.arc(mid,mid,mid-5,s,s+1.5*Math.PI);ctx.strokeStyle='#007BFF';ctx.lineWidth=4;ctx.stroke();
+      ctx.fillStyle='#333';ctx.font='300 13px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(st.remaining),mid,mid+1);
+    }else if(st.status==='done'||st.status==='fail'){
+      ctx.fillStyle=st.status==='done'?'#28A745':'#DC3545';ctx.font='400 26px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(st.status==='done'?'✔':'✖',mid,mid+1);
+    }
+  });
+}
+
+function startSpinnerLoop(){
+  if(state.spinRaf)return;
+  let last=0;
+  const tick=now=>{
+    if(state.screen!=='TESTING'){state.spinRaf=null;return}
+    if(now-last>=40){last=now;if(!state.paused)state.spinAngle=(state.spinAngle-15)%360;drawAllStepCanvases()}
+    state.spinRaf=requestAnimationFrame(tick);
+  };
+  state.spinRaf=requestAnimationFrame(tick);
+}
+
+function renderScreen(){
+  const cf=$('contentFrame');
+  $('backHubBtn').hidden=(state.screen==='ENTRY'||state.screen==='HUB');
+
+  if(state.screen==='ENTRY'){
+    cf.innerHTML=`
+      <div class="entry-card">
+        <div class="inline-session">
+          <div class="inline-field"><label for="quickBatch">Batch No</label><input id="quickBatch" value="${session.batch_no}"></div>
+          <div class="inline-field"><label for="quickLot">Lot No</label><input id="quickLot" value="${session.lot_no}"></div>
+        </div>
+        <button class="pill-btn" id="continueBtn">Continue →</button>
+      </div>
+    `;
+    $('quickBatch').oninput=e=>{session.batch_no=e.target.value.trim()||'BATCH-2026-001';updateSessionLabels()};
+    $('quickLot').oninput=e=>{session.lot_no=e.target.value.trim()||'LOT-A';updateSessionLabels()};
+    $('continueBtn').onclick=()=>{state.screen='HUB';renderScreen()};
+    return;
+  }
+
+  if(state.screen==='HUB'){
+    const canReport=state.ageDone||state.qualityDone;
+    const qr=state.qualityResults,tot=qr.counts.reduce((a,b)=>a+b,0),wholePct=(100*qr.counts[0]/tot).toFixed(1);
+    cf.innerHTML=`
+      <div class="hub-grid">
+        <div class="hub-card">
+          <div>
+            <div class="hub-top"><span class="hub-step">STEP 1</span><span class="badge ${state.ageDone?'done':''}">${state.ageDone?'Completed':'Pending'}</span></div>
+            <h2 style="margin-top:8px">Age + Moisture</h2>
+            <div class="hub-summary" style="margin-top:8px">
+              ${state.ageDone
+                ? `<strong>${state.ageResults.status}</strong><br>${state.ageResults.ages.join(' · ')}<br>Moisture: ${state.moisture.moisture_pct}% (${state.moisture.temperature_c}°C)`
+                : `Chemical color reaction + Duvcon UART moisture.<br>Latest Moisture: ${state.moisture.moisture_pct}%`}
+            </div>
+          </div>
+          <div class="hub-actions">
+            <button class="hub-btn" id="hubAgeBtn">${state.ageDone?'Re-run Age Analyzer':'Run Age Analyzer'}</button>
+            <button class="hub-btn sec" id="refreshMoistureBtn">Refresh Moisture</button>
+          </div>
+        </div>
+
+        <div class="hub-card">
+          <div>
+            <div class="hub-top"><span class="hub-step">STEP 2</span><span class="badge ${state.qualityDone?'done':''}">${state.qualityDone?'Completed':'Pending'}</span></div>
+            <h2 style="margin-top:8px">Quality Analyzer</h2>
+            <div class="hub-summary" style="margin-top:8px">
+              ${state.qualityDone
+                ? `<strong>${qr.disposition}</strong> · ${wholePct}% Whole<br>${tot.toLocaleString('en-IN')} grains · ${qr.avgLengthMm}×${qr.avgBreadthMm} mm`
+                : `Dual-platen scan, segmentation, and 6-class defect grading.`}
+            </div>
+          </div>
+          <div class="hub-actions">
+            <button class="hub-btn blue" id="hubQualityBtn">${state.qualityDone?'Re-run Quality Analyzer':'Run Quality Analyzer'}</button>
+          </div>
+        </div>
+
+        <div class="hub-card">
+          <div>
+            <div class="hub-top"><span class="hub-step">STEP 3</span><span class="badge ${canReport?'ready':''}">${canReport?'Ready':'Locked'}</span></div>
+            <h2 style="margin-top:8px">Final Report &amp; Print</h2>
+            <div class="hub-summary" style="margin-top:8px">
+              ${canReport
+                ? `Combined Age, Moisture &amp; Quality certificate ready to view and print.`
+                : `Complete Age or Quality analysis to unlock the combined report.`}
+            </div>
+          </div>
+          <div class="hub-actions">
+            <button class="hub-btn dark" id="hubReportBtn" ${canReport?'':'disabled'}>Open Report &amp; Print</button>
+            <button class="hub-btn sec" id="hubEditBatchBtn">Change Batch / Lot</button>
+          </div>
+        </div>
+      </div>
+    `;
+    $('hubAgeBtn').onclick=()=>startSequence('age');
+    $('hubQualityBtn').onclick=()=>startSequence('quality');
+    $('refreshMoistureBtn').onclick=fetchMoisture;
+    $('hubReportBtn').onclick=()=>{state.screen='REPORT';renderScreen()};
+    $('hubEditBatchBtn').onclick=()=>{state.screen='ENTRY';renderScreen()};
+    return;
+  }
+
+  if(state.screen==='ABORTED'){
+    cf.innerHTML=`<button class="pill-btn abort" id="resetAbortBtn">Test Aborted - Back to Checklist</button>`;
+    $('resetAbortBtn').onclick=()=>{state.screen='HUB';renderScreen()};
+    return;
+  }
+
+  if(state.screen==='TESTING'){
+    const visibleSteps=state.steps.filter((_,i)=>i<=state.activeStepIndex);
+    cf.innerHTML=`
+      <button class="pill-btn testing" disabled>Testing...</button>
+      <div class="controls-frame">
+        <button class="ctrl-btn ${state.paused?'resume':'pause'}" id="pauseBtn">${state.paused?'▶ Resume':'⏸ Pause'}</button>
+        <button class="ctrl-btn abort" id="abortBtn">⏹ Abort</button>
+      </div>
+      <div class="steps-frame">
+        ${visibleSteps.map((st,i)=>`<div class="step-row"><canvas class="step-canvas" id="stepCanvas-${i}" width="46" height="46"></canvas><span class="step-text ${st.status}">${st.text}</span></div>`).join('')}
+      </div>
+      ${state.showLoading?`<div class="load-frame"><div class="load-label">Loading Results...</div><div class="load-track"><div class="load-fill" id="loadFill" style="width:${state.loadingPct}%"></div></div></div>`:''}
+    `;
+    $('pauseBtn').onclick=()=>{state.paused=!state.paused;renderScreen()};
+    $('abortBtn').onclick=()=>{state.aborted=true;state.paused=false;state.screen='ABORTED';renderScreen()};
+    drawAllStepCanvases();
+    startSpinnerLoop();
+    return;
+  }
+
+  if(state.screen==='RESULTS'){
+    if(state.mode==='quality'){
+      const qr=state.qualityResults,tot=qr.counts.reduce((a,b)=>a+b,0),wholePct=(100*qr.counts[0]/tot).toFixed(1),defPct=(100-Number(wholePct)).toFixed(1);
+      cf.innerHTML=`
+        <div class="split-frame">
+          <div class="left-col">
+            <div class="scan-photo-frame"><canvas id="resultCanvas" width="380" height="285"></canvas></div>
+            <button class="pill-btn blue" id="toHubBtn">Done · Back to Checklist</button>
+          </div>
+          <div class="right-col">
+            <div class="sec-cap">GRAIN QUALITY SUMMARY</div>
+            <div class="uniformity-val">${qr.disposition} · ${wholePct}% Whole</div>
+            <div class="sec-cap">SAMPLE METRICS</div>
+            <div class="proportion-val">${tot.toLocaleString('en-IN')} Grains · ${defPct}% Defect Rate<br>Avg: ${qr.avgLengthMm} × ${qr.avgBreadthMm} mm</div>
+            <div class="sec-cap">QUALITY CLASSIFICATION</div>
+            <table class="guide-table">
+              <thead><tr><th></th><th>CLASS</th><th>SHARE / COUNT</th></tr></thead>
+              <tbody>${QUALITY_CLASSES.map((c,i)=>`<tr class="${i===0?'active':''}"><td><span class="color-dot" style="background:${c.hex}"></span></td><td>${c.name}</td><td>${(100*qr.counts[i]/tot).toFixed(1)}% (${qr.counts[i]})</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      paintQualityDish($('resultCanvas'),qr);
+      $('toHubBtn').onclick=()=>{state.screen='HUB';renderScreen()};
+      return;
+    }
+
+    const res=state.ageResults,uCls=res.status.includes('Mixed')?'mixed':(res.status.includes('No Valid')?'empty':''),detected=new Set(res.colors||[]);
+    cf.innerHTML=`
+      <div class="split-frame">
+        <div class="left-col">
+          <div class="scan-photo-frame"><canvas id="resultCanvas" width="380" height="285"></canvas></div>
+          <button class="pill-btn" id="toHubBtn">Done · Back to Checklist</button>
+        </div>
+        <div class="right-col">
+          <div class="sec-cap">SAMPLE UNIFORMITY &amp; MOISTURE</div>
+          <div class="uniformity-val ${uCls}">${res.status} · ${state.moisture.moisture_pct}%</div>
+          <div class="sec-cap">AI PROPORTION BREAKDOWN</div>
+          <div class="proportion-val">${(res.ages||[]).join('<br>')}</div>
+          <div class="sec-cap">COLOR REFERENCE GUIDE</div>
+          <table class="guide-table">
+            <thead><tr><th></th><th>DETECTED COLOR</th><th>ESTIMATED AGE</th></tr></thead>
+            <tbody>${COLOR_MATRIX.map(c=>`<tr class="${detected.has(c.name)?'active':''}"><td><span class="color-dot" style="background:${c.hex}"></span></td><td>${c.name}</td><td>${c.age}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    paintReactionDish($('resultCanvas'),res);
+    $('toHubBtn').onclick=()=>{state.screen='HUB';renderScreen()};
+    return;
+  }
+
+  if(state.screen==='REPORT'){
+    const qr=state.qualityResults,tot=qr.counts.reduce((a,b)=>a+b,0);
+    const fm=qr.counts[5],grains=tot-fm;
+    const estMassG=(tot*0.0203).toFixed(2);
+    const lbRatio=(qr.avgLengthMm/qr.avgBreadthMm).toFixed(2);
+    const tsStr=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+    const chemStr=state.ageDone?`${state.ageResults.status} (${state.ageResults.ages.join(', ')})`:'Not Run';
+    cf.innerHTML=`
+      <div class="report-card">
+        <div class="cert-title">ANDHRA PRADESH STATE CIVIL SUPPLIES CORPORATION LIMITED</div>
+        <div class="cert-sub">Central Quality Control Directorate · Digital Rice Quality &amp; Age Certificate</div>
+        <div class="cert-banner">DIGITAL RICE QUALITY ANALYSIS REPORT</div>
+        <div class="cert-meta">
+          <table class="cert-meta-table">
+            <tr><td>Sample ID / Batch:</td><td>${session.sample_id} / ${session.batch_no}</td></tr>
+            <tr><td>Lot Number:</td><td>${session.lot_no}</td></tr>
+            <tr><td>Commodity / Variety:</td><td>${session.commodity}</td></tr>
+            <tr><td>Inspection Station:</td><td>APSCSCL Lab Kiosk (bigb-cm5)</td></tr>
+            <tr><td>Analysis Date / Time:</td><td>${tsStr}</td></tr>
+            <tr><td>Moisture (Duvcon):</td><td><b>${state.moisture.moisture_pct}%</b> (${state.moisture.temperature_c}°C)</td></tr>
+          </table>
+          <table class="cert-meta-table">
+            <tr><td>Sample Mass (Est.):</td><td><b>${state.qualityDone?estMassG+' g':'—'}</b></td></tr>
+            <tr><td>Total Grains Counted:</td><td><b>${state.qualityDone?grains+' kernels':'—'}</b></td></tr>
+            <tr><td>Grain Dimensions (Avg):</td><td>${state.qualityDone?`L: ${qr.avgLengthMm} mm | W: ${qr.avgBreadthMm} mm`:'—'}</td></tr>
+            <tr><td>Grain Shape (L/B):</td><td>${state.qualityDone?lbRatio:'—'}</td></tr>
+            <tr><td>Foreign Matter:</td><td>${state.qualityDone?fm+' particles':'—'}</td></tr>
+            <tr><td>Biochemical Age:</td><td><b>${chemStr}</b></td></tr>
+          </table>
+        </div>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>S.No</th><th>Quality Parameter</th><th>Permissible Limit</th>
+              <th>Mass Basis (% w/w)</th><th>Count Basis (%)</th><th>Kernel Count &amp; Mass (g)</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${QUALITY_CLASSES.map((c,i)=>{
+              const pctVal=100*qr.counts[i]/tot;
+              const massG=(qr.counts[i]*0.0203).toFixed(3);
+              const ok=c.max?(pctVal<=c.thr):(pctVal>=c.thr);
+              return `<tr>
+                <td>${i+1}</td><td>${c.name}</td><td>${c.limit}</td>
+                <td><b>${state.qualityDone?pctVal.toFixed(2)+'%':'—'}</b></td>
+                <td>${state.qualityDone?pctVal.toFixed(2)+'%':'—'}</td>
+                <td>${state.qualityDone?`${qr.counts[i]} k (${massG} g)`:'—'}</td>
+                <td class="${state.qualityDone?(ok?'st-ok':'st-bad'):''}">${state.qualityDone?(ok?'PASS':'FAIL'):'—'}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+        <div class="disp-banner ${state.qualityDone&&qr.disposition!=='GRADE_1'?'bad':''}">
+          OVERALL DISPOSITION: ${state.qualityDone?qr.disposition:'AGE / MOISTURE ONLY'}
+        </div>
+        <div class="report-actions">
+          <button class="pill-btn" id="printThermalBtn">Print Thermal Receipt (EC-58)</button>
+          <button class="pill-btn blue" id="printPdfBtn">Print / Save PDF</button>
+          <button class="pill-btn dark" id="newBatchBtn">New Batch</button>
+        </div>
+      </div>
+    `;
+    $('printThermalBtn').onclick=async()=>{
+      if(backendConnected){try{await fetch('/api/print/receipt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session,age:state.ageResults,quality:state.qualityResults,moisture:state.moisture})})}catch(_){}}
+      $('printThermalBtn').textContent='Thermal Receipt Sent ✓';
+      setTimeout(()=>{if($('printThermalBtn'))$('printThermalBtn').textContent='Print Thermal Receipt (EC-58)'},2200);
+    };
+    $('printPdfBtn').onclick=()=>window.print();
+    $('newBatchBtn').onclick=()=>{state.ageDone=false;state.qualityDone=false;state.screen='ENTRY';renderScreen()};
+  }
+}
+
+async function runStep(idx,duration){
+  state.activeStepIndex=idx;state.steps[idx].duration=duration;state.steps[idx].remaining=duration;state.steps[idx].status='active';
+  renderScreen();
+  for(let s=duration;s>0;s--){
+    if(state.aborted)return false;
+    while(state.paused){if(state.aborted)return false;await new Promise(r=>setTimeout(r,100))}
+    state.steps[idx].remaining=s;await new Promise(r=>setTimeout(r,1000));
+  }
+  if(state.aborted)return false;
+  state.steps[idx].remaining=0;state.steps[idx].status='done';renderScreen();return true;
+}
+
+async function startSequence(mode){
+  state.mode=mode;state.screen='TESTING';state.paused=false;state.aborted=false;state.showLoading=false;state.loadingPct=0;state.activeStepIndex=0;
+  const d0=demoTiming==='fast'?2:(mode==='quality'?2:6),d1=demoTiming==='fast'?3:(mode==='quality'?3:15),d2=demoTiming==='fast'?1:(mode==='quality'?2:3);
+  state.steps=mode==='quality'?[
+    {text:'Capturing Grain Sample',duration:d0,remaining:d0,status:'pending'},
+    {text:'Detecting & Segmenting Grains',duration:d1,remaining:d1,status:'pending'},
+    {text:'Classifying Quality Defects',duration:d2,remaining:d2,status:'pending'}
+  ]:[
+    {text:'Applying Testing Solution',duration:d0,remaining:d0,status:'pending'},
+    {text:'Awaiting Color Reaction',duration:d1,remaining:d1,status:'pending'},
+    {text:'Capturing Image & Fetching Moisture',duration:d2,remaining:d2,status:'pending'}
+  ];
+  if(!await runStep(0,d0))return;
+  if(!await runStep(1,d1))return;
+  if(!await runStep(2,d2))return;
+
+  state.showLoading=true;renderScreen();
+  for(let p=0;p<=100;p+=5){if(state.aborted)return;state.loadingPct=p;const f=$('loadFill');if(f)f.style.width=p+'%';await new Promise(r=>setTimeout(r,35))}
+
+  const seed=Math.floor(Date.now()%10000),r=rng(seed);
+  if(mode==='quality'){
+    const counts=[0,18+Math.floor(r()*22),8+Math.floor(r()*12),12+Math.floor(r()*14),5+Math.floor(r()*9),3+Math.floor(r()*7)];
+    counts[0]=1000-counts.slice(1).reduce((a,b)=>a+b,0);
+    state.qualityResults={disposition:counts[0]>=800?'GRADE_1':'SUBSTANDARD',avgLengthMm:Number((6.2+r()*0.5).toFixed(2)),avgBreadthMm:Number((2.05+r()*0.15).toFixed(2)),counts,seed};
+    state.qualityDone=true;
+  }else{
+    await fetchMoisture();
+    if(demoScenario==='mixed'){
+      const p1=55+Math.floor(r()*20),i1=1+Math.floor(r()*3),i2=Math.max(0,i1-1),c1=COLOR_MATRIX[i1],c2=COLOR_MATRIX[i2];
+      state.ageResults={status:'Mixed Ages Detected',colors:[c1.name,c2.name],ages:[`${p1}% ${c1.age}`,`${100-p1}% ${c2.age}`],imageUrl:'',seed,timestamp:Date.now()};
+    }else if(demoScenario==='uniform'){
+      const c1=COLOR_MATRIX[Math.floor(r()*COLOR_MATRIX.length)];
+      state.ageResults={status:'Uniform Age',colors:[c1.name],ages:[`100% ${c1.age}`],imageUrl:'',seed,timestamp:Date.now()};
+    }else{
+      state.ageResults={status:'No Valid Sample',colors:['None'],ages:['Please place a valid colored sample in view'],imageUrl:'',seed,timestamp:Date.now()};
+    }
+    state.ageDone=true;
+  }
+  state.screen='RESULTS';
+  renderScreen();
+}
+
+async function fetchMoisture(){
+  if(backendConnected){
+    try{
+      const r=await fetch('/api/moisture/latest');
+      if(r.ok){state.moisture=await r.json();updateSessionLabels();return}
+    }catch(_){}
+  }
+  state.moisture={moisture_pct:Number((12.8+Math.random()*1.4).toFixed(1)),temperature_c:Number((25.5+Math.random()*1.5).toFixed(1)),lot_no:session.lot_no};
+  updateSessionLabels();
+  if(state.screen==='HUB')renderScreen();
+}
+
+$('backHubBtn').onclick=()=>{state.screen='HUB';renderScreen()};
+$('netLabel').onclick=()=>{$('wifiList').innerHTML=[['RiceLab_5G',92],['Plant_Floor_WiFi',78],['CM5_Hotspot',64]].map(([s,sig])=>`<button class="wifi-item" data-ssid="${s}">${s} (${sig}%)</button>`).join('');$('wifiDialog').showModal()};
+$('wifiList').onclick=e=>{const b=e.target.closest('[data-ssid]');if(!b)return;$('wifiDialog').close();$('wifiPwdPrompt').textContent=`Enter password for '${b.dataset.ssid}':`;$('wifiPwdDialog').showModal()};
+$('wifiConnectBtn').onclick=()=>{$('wifiPwdDialog').close()};
+$('exitBtn').onclick=()=>{$('pinInput').value='';$('pinMsg').textContent='';$('pinDialog').showModal();$('pinInput').focus()};
+$('pinConfirmBtn').onclick=()=>{if($('pinInput').value==='1234'){$('pinDialog').close();window.close()}else{$('pinMsg').textContent='Access Denied: Incorrect PIN.'}};
+$('batchLabel').onclick=()=>{$('inSample').value=session.sample_id;$('inBatch').value=session.batch_no;$('inLot').value=session.lot_no;$('inScenario').value=demoScenario;$('inTiming').value=demoTiming;$('sessionDialog').showModal()};
+$('saveSessionBtn').onclick=()=>{session.sample_id=$('inSample').value.trim()||'Sample-0001';session.batch_no=$('inBatch').value.trim()||'BATCH-2026-001';session.lot_no=$('inLot').value.trim()||'LOT-A';demoScenario=$('inScenario').value;demoTiming=$('inTiming').value;updateSessionLabels();$('sessionDialog').close()};
+
+renderQR(location.protocol.startsWith('http')?location.origin:'http://127.0.0.1:5000');
+updateSessionLabels();
+const pv=new URLSearchParams(location.search).get('preview');
+if(pv==='hub')state.screen='HUB';
+else if(pv==='report'){state.ageDone=true;state.qualityDone=true;state.screen='REPORT'}
+renderScreen();
+setInterval(()=>{if(state.screen==='HUB')fetchMoisture()},3000);
+</script>
+</body>
+</html>
